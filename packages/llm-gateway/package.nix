@@ -2,12 +2,12 @@
 
 let
   version = "0.1.0-unstable-2026-11-29";
-  revision = "d072215ace397309a500b6e2717aed425231a748";
+  revision = "01e678efe62d341f80663365b59e2b1699d9ab57";
   pinnedSrc = fetchFromGitHub {
     owner = "mytecor";
     repo = "llm-gateway";
     rev = revision;
-    hash = "sha256-yerD7v1oKX/mrBF7ilVOxFxjxy6KztjHp1G01KMLH1c=";
+    hash = "sha256-8lHmJ+3OyYKAOdPPitq0u+Xv/E5Yh8mSXVhPuZ2ea0k=";
   };
   src = if srcOverride == null then pinnedSrc else lib.cleanSource srcOverride;
 

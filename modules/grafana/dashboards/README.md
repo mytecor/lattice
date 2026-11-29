@@ -7,7 +7,7 @@ file-type provider per service, so every JSON file becomes a dashboard in the
 service's own Grafana folder (f12-10-03: the "Lattice" catch-all folder is
 gone — Grafana here is only for Lattice, so folders are per service).
 
-Structure: [`llm-gateway/`](./llm-gateway/) holds the four gateway dashboards,
+Structure: [`llm-gateway/`](./llm-gateway/) holds the gateway dashboards,
 [`node/`](./node/) the node overview. Subdirectory name == provider name;
 Grafana folder is the display name set in [config.nix](../config.nix) (`LLM
 Gateway`, `Node`).
@@ -44,6 +44,10 @@ Fleet (rev. 2026-09-16, полная переработка):
   `extractFields`, клик по `request_id` фильтрует панели); счёт событий по
   типам; лента сбоев и переходов; полная лента одного запроса по переменной
   `request_id` (хронологический порядок).
+- [`llm-gateway/gateway-batches.json`](./llm-gateway/gateway-batches.json) — «LLM Gateway:
+  батчи». Последний статус по каждому Batch ID и клиенту, прогресс по строкам
+  и история выбранного батча. Источник данных — события `batch_status` в Loki.
+
 - [`node/node-overview.json`](./node/node-overview.json) — «Node overview»: CPU, load, RAM, root filesystem,
   uptime, disk/network throughput, температуры, ошибки сборщика и сети, состояния выбранных
   systemd-сервисов и прирост их рестартов. Переменные `environment`, `unit`, `device`, `disk`.

@@ -1,0 +1,704 @@
+{
+  "uid": "gateway-batches",
+  "title": "LLM Gateway: батчи",
+  "description": "Состояние и прогресс батчей шлюза.",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "timezone": "browser",
+  "tags": [
+    "llm-gateway",
+    "batches"
+  ],
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "asDropdown": true,
+      "includeVars": false,
+      "keepTime": true,
+      "tags": [
+        "llm-gateway"
+      ],
+      "targetBlank": false,
+      "title": "LLM Gateway: все дашборды",
+      "type": "dashboards"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "textbox",
+        "name": "batch_id",
+        "label": "Batch ID",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Последний статус каждого батча",
+      "description": "За выбранный период. Столбцы можно фильтровать. Кликните Batch ID для просмотра истории. Числа для нативных батчей обновляются при опросе провайдера.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "{service=\"llm-gateway\"} |= `\"event\":\"batch_status\"`",
+          "queryType": "range",
+          "maxLines": 5000
+        }
+      ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "json",
+            "source": "Line",
+            "replace": true,
+            "keepTime": true
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Time",
+                "desc": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "Time": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "lastNotNull"
+                ]
+              },
+              "batch_id": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "batch_client": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "batch_model": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "lastNotNull"
+                ]
+              },
+              "batch_backend": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "lastNotNull"
+                ]
+              },
+              "batch_provider": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "lastNotNull"
+                ]
+              },
+              "batch_status": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "lastNotNull"
+                ]
+              },
+              "rows_total": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "lastNotNull"
+                ]
+              },
+              "rows_completed": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "lastNotNull"
+                ]
+              },
+              "rows_failed": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "lastNotNull"
+                ]
+              },
+              "rows_retrying": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "lastNotNull"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "includeByName": {
+              "Time (lastNotNull)": true,
+              "batch_id": true,
+              "batch_client": true,
+              "batch_model (lastNotNull)": true,
+              "batch_backend (lastNotNull)": true,
+              "batch_provider (lastNotNull)": true,
+              "batch_status (lastNotNull)": true,
+              "rows_total (lastNotNull)": true,
+              "rows_completed (lastNotNull)": true,
+              "rows_failed (lastNotNull)": true,
+              "rows_retrying (lastNotNull)": true
+            },
+            "indexByName": {
+              "Time (lastNotNull)": 0,
+              "batch_id": 1,
+              "batch_client": 2,
+              "batch_model (lastNotNull)": 3,
+              "batch_backend (lastNotNull)": 4,
+              "batch_provider (lastNotNull)": 5,
+              "batch_status (lastNotNull)": 6,
+              "rows_total (lastNotNull)": 7,
+              "rows_completed (lastNotNull)": 8,
+              "rows_failed (lastNotNull)": 9,
+              "rows_retrying (lastNotNull)": 10
+            },
+            "renameByName": {
+              "Time (lastNotNull)": "Обновлён",
+              "batch_id": "Batch ID",
+              "batch_client": "Клиент",
+              "batch_model (lastNotNull)": "Модель",
+              "batch_backend (lastNotNull)": "Исполнитель",
+              "batch_provider (lastNotNull)": "Провайдер",
+              "batch_status (lastNotNull)": "Статус",
+              "rows_total (lastNotNull)": "Всего",
+              "rows_completed (lastNotNull)": "Готово",
+              "rows_failed (lastNotNull)": "Ошибки",
+              "rows_retrying (lastNotNull)": "На повторе"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Обновлён"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 155
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Batch ID"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 265
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Открыть историю батча",
+                    "url": "/d/gateway-batches?var-batch_id=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Клиент"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 145
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Модель"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 145
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Исполнитель"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 112
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Провайдер"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 117
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Статус"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 138
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "validating": {
+                        "text": "Подготовка",
+                        "color": "blue"
+                      },
+                      "in_progress": {
+                        "text": "В работе",
+                        "color": "blue"
+                      },
+                      "completed": {
+                        "text": "Завершён",
+                        "color": "green"
+                      },
+                      "completed_with_errors": {
+                        "text": "С ошибками",
+                        "color": "orange"
+                      },
+                      "failed": {
+                        "text": "Ошибка",
+                        "color": "red"
+                      },
+                      "expired": {
+                        "text": "Истёк",
+                        "color": "red"
+                      },
+                      "cancelled": {
+                        "text": "Отменён",
+                        "color": "gray"
+                      },
+                      "cancelling": {
+                        "text": "Отменяется",
+                        "color": "gray"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Всего"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 65
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Готово"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 72
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ошибки"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "На повторе"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Обновлён",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "История выбранного батча",
+      "description": "Кликните Batch ID в таблице выше или введите его в поле над дашбордом. Очередь и повторы отображаются для батчей, исполняемых шлюзом.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "{service=\"llm-gateway\"} |= `\"event\":\"batch_status\"` | json batch_id | batch_id=\"${batch_id}\"",
+          "queryType": "range",
+          "maxLines": 300
+        }
+      ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "json",
+            "source": "Line",
+            "replace": true,
+            "keepTime": true
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "includeByName": {
+              "Time": true,
+              "batch_created_ms": true,
+              "batch_client": true,
+              "batch_status": true,
+              "rows_total": true,
+              "rows_queued": true,
+              "rows_running": true,
+              "rows_retrying": true,
+              "rows_completed": true,
+              "rows_failed": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "batch_created_ms": 1,
+              "batch_client": 2,
+              "batch_status": 3,
+              "rows_total": 4,
+              "rows_queued": 5,
+              "rows_running": 6,
+              "rows_retrying": 7,
+              "rows_completed": 8,
+              "rows_failed": 9
+            },
+            "renameByName": {
+              "Time": "Время события",
+              "batch_created_ms": "Создан",
+              "batch_client": "Клиент",
+              "batch_status": "Статус",
+              "rows_total": "Всего",
+              "rows_queued": "Ждут",
+              "rows_running": "В работе",
+              "rows_retrying": "На повторе",
+              "rows_completed": "Готово",
+              "rows_failed": "Ошибки"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Время события"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 155
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Создан"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 155
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Клиент"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 145
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Статус"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 138
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "validating": {
+                        "text": "Подготовка",
+                        "color": "blue"
+                      },
+                      "in_progress": {
+                        "text": "В работе",
+                        "color": "blue"
+                      },
+                      "completed": {
+                        "text": "Завершён",
+                        "color": "green"
+                      },
+                      "completed_with_errors": {
+                        "text": "С ошибками",
+                        "color": "orange"
+                      },
+                      "failed": {
+                        "text": "Ошибка",
+                        "color": "red"
+                      },
+                      "expired": {
+                        "text": "Истёк",
+                        "color": "red"
+                      },
+                      "cancelled": {
+                        "text": "Отменён",
+                        "color": "gray"
+                      },
+                      "cancelling": {
+                        "text": "Отменяется",
+                        "color": "gray"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Всего"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 65
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ждут"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 65
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "В работе"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "На повторе"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Готово"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 72
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ошибки"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 72
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Время события",
+            "desc": true
+          }
+        ]
+      }
+    }
+  ]
+}
