@@ -786,6 +786,7 @@ in
         prefix = "apartments";
         state_dir = "/var/lib/llm-gateway/batches";
         routes = {
+          standard.backend = "gateway";
           smart = if hasOpenRouterKey then {
             provider = "openrouter";
             native = "deepseek/deepseek-v4.1-flash-1017";

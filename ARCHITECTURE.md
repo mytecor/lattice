@@ -452,7 +452,8 @@ flowchart TD
     ApartmentsAPI --> Router
     ApartmentsWorker --> Router
     ApartmentsWorker --> BatchAPI
-    BatchAPI --> HTTPDriver
+    BatchAPI -->|Фоновые строки standard| Router
+    BatchAPI -->|Нативные батчи| HTTPDriver
     HTTPDriver <--> BatchStorage
     HTTPDriver --> OpenRouter
     Vertex <--> BatchStorage
