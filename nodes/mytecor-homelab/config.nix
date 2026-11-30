@@ -772,9 +772,7 @@ in
       batch = {
         clients = [ "mac" "apartments-worker" ];
         model = "smart";
-        storage_provider = "google-vertex";
-        bucket = "mytecor-apartments-vertex-batch";
-        prefix = "apartments";
+        prefix = "batch";
         state_dir = "/var/lib/llm-gateway/batches";
         routes = {
           standard.backend = "gateway";
@@ -784,11 +782,7 @@ in
             backend = "openrouter";
             image_providers = [ "sail-research" ];
             reasoning_effort = "low";
-          } else {
-            provider = "google-vertex";
-            native = "gemini-3.8-flash";
-            backend = "vertex";
-          };
+          } else { backend = "gateway"; };
         } // lib.optionalAttrs hasOpenRouterKey {
           deepseek-openrouter = {
             provider = "openrouter";

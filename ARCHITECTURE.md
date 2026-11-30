@@ -432,8 +432,8 @@ flowchart TD
     end
 
     subgraph Upstream["Внешние провайдеры инференса"]
-        Vertex["Google Vertex AI<br/>(Резерв класса smart и GCS-бакет батчей)"]
-        BatchStorage["Cloud Storage<br/>(Входные данные и результаты батчей)"]
+        Vertex["Google Vertex AI<br/>(Резерв класса smart)"]
+        BatchStorage["S3 медиа каталога<br/>(Временные фотографии)"]
         OpenRouter["OpenRouter<br/>(Класс smart: DeepSeek и батчи)"]
         AIStudio["Google AI Studio<br/>(Класс smart: gemini)"]
         Gonka["Gonka / OpenBroker<br/>(Классы standard и stupid)"]
@@ -452,12 +452,11 @@ flowchart TD
     ApartmentsAPI --> Router
     ApartmentsWorker --> Router
     ApartmentsWorker --> BatchAPI
+    ApartmentsWorker -->|Загрузка и подпись фотографий| BatchStorage
     BatchAPI -->|Фоновые строки standard| Router
     BatchAPI -->|Нативные батчи| HTTPDriver
-    HTTPDriver <--> BatchStorage
     HTTPDriver --> OpenRouter
-    Vertex <--> BatchStorage
-    OpenRouter --> BatchStorage
+    OpenRouter -->|Чтение по подписанным HTTPS-ссылкам| BatchStorage
     DirectClient --> Router
 
     Router --> Balancer

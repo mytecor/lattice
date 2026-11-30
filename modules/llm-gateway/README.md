@@ -111,15 +111,11 @@ gateway напрямую не открывается.
 `settings.batch` включается на версии шлюза с поддержкой Batch API. Сервис
 хранит идентификаторы заданий в приватном каталоге
 `/var/lib/llm-gateway/batches`. На homelab каталог сохраняется в `/persist`.
-Vertex использует существующий приватный
-бакет и прежний service account. Этому аккаунту нужны права на задания
-Vertex AI и объекты бакета. Сервисному агенту Vertex AI нужен доступ к
-входным файлам и результатам.
-
 На homelab зашифрованный ключ `llm-provider-openrouter.age` включает
-логические модели `deepseek-openrouter` и `gemini-openrouter`. DeepSeek
-может получать фото из приватного бакета по подписанным ссылкам. Текстовый
-OpenRouter Batch может использовать конфигурацию без Cloud Storage.
+логические модели `deepseek-openrouter` и `gemini-openrouter`, а также
+пакетный маршрут OpenRouter для `smart`. Сервис `apartments` передаёт шлюзу
+подписанные HTTPS-ссылки вместе с запросами на распознавание фото. При
+отсутствии ключа `smart` использует текстовую очередь шлюза.
 
 Для проверки новой версии из рабочей копии используйте
 `pkgs.lattice.llm-gateway.override { srcOverride = /path/to/llm-gateway; }`.
