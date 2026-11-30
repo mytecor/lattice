@@ -2,12 +2,12 @@
 
 let
   version = "0.1.0-unstable-2026-11-30";
-  revision = "a18129bcc65d2c24582be32e99d6f3b973701ce8";
+  revision = "88f024f2f79a2756f40a72ebb5e599f9f335f83e";
   pinnedSrc = fetchFromGitHub {
     owner = "mytecor";
     repo = "llm-gateway";
     rev = revision;
-    hash = "sha256-M1DvTFHENUiAVVkc4Em9A7zEv12WJ2ibCfXOKSrw+GA=";
+    hash = "sha256-uZt1HW3A3q9ay/TQZvHVD34tqMlYv3LMwy83y43jOAo=";
   };
   src = if srcOverride == null then pinnedSrc else lib.cleanSource srcOverride;
 
@@ -43,7 +43,7 @@ let
     inherit version src;
     modRoot = "drivers/http";
     subPackages = [ "." ];
-    vendorHash = "sha256-1jFOixjj+LiMbSnBaHQYMLFzjMoSbxxRm/bl+gvc4f8=";
+    vendorHash = "sha256-eTZ8/NWDkgS7ml9R7CByCLPU7+yep+nvmTjO/qA7jlY=";
     postInstall = ''
       mv "$out/bin/http" "$out/bin/http-driver"
     '';
