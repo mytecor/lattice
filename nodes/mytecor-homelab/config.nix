@@ -551,6 +551,7 @@ in
   };
 
   lattice.cpu-max.enable = true;
+  lattice.gliner-server.enable = true;
 
   # LLM Gateway: the `settings` attribute is the gateway's public JSON contract
   # verbatim. Field names are snake_case and `models` declares tiers and targets
@@ -589,6 +590,14 @@ in
         { id = "apartments-worker"; key = "env.LATTICE_CLIENT_APARTMENTS_WORKER_KEY"; default_priority = "background"; max_priority = "background"; }
       ];
       providers = [
+        {
+          id = "local-gliner";
+          base_provider = "openai";
+          inference_url = "http://127.0.0.1:${toString config.lattice.gliner-server.port}/v1";
+          allow_private_network = true;
+          max_concurrent = 1;
+          request_timeout = "30s";
+        }
         {
           id = "local-cpu-max";
           driver = "embeddings";
@@ -712,6 +721,13 @@ in
           on_provider_failure = "fail-closed";
         };
       in {
+        gliner = {
+          tiers = [{ targets = [{ provider = "local-gliner"; native = "fastino/gliner2.5-multi-v1"; }]; }];
+          timeout = "30s";
+          budget = { max_calls = 1; max_calls_per_provider = 1; max_in_flight = 1; max_hedges = 0; };
+          admission = { max_in_flight = 1; max_pending = 0; };
+        };
+
         jev = {
           profile = "balanced";
           tiers = [{

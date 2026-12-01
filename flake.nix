@@ -258,6 +258,7 @@
           hydra-acp = final.callPackage ./packages/hydra-acp/package.nix { };
           llm-gateway = final.callPackage ./packages/llm-gateway/package.nix { };
           cpu-max = final.callPackage ./packages/cpu-max/package.nix { };
+          gliner-server = final.callPackage ./packages/gliner-server/package.nix { };
           agentrun-openai = final.callPackage ./packages/agentrun-openai/package.nix { };
           codex-acp-fsless = final.callPackage ./packages/codex-acp/package.nix { };
           muse = final.callPackage ./packages/muse/package.nix { };
@@ -377,7 +378,7 @@
           };
         in
         nixpkgs.lib.filterAttrs (_: pkg: nixpkgs.lib.meta.availableOn { inherit system; } pkg) {
-          inherit (pkgs.lattice) muse muse-acp muse-acp-fsless antigravity antigravity-acp antigravity-acp-fsless gemini-cli gemini-acp gemini-acp-fsless codex-acp-fsless acp-normalizer acp-web devtools-frontend moli browser-ingress agent-image agentrun-openai git-cache-proxy git-watchd task-contract taskd agentd hydra-acp llm-gateway cpu-max node-status pi pi-acp pi-mcp-adapter pi-retry pi-tool-profile publish-agent-image pull-agent-image rad-peer r1s rns-server rnsh verdaccio foxbridge camoufox jev-ultrafast;
+          inherit (pkgs.lattice) muse muse-acp muse-acp-fsless antigravity antigravity-acp antigravity-acp-fsless gemini-cli gemini-acp gemini-acp-fsless codex-acp-fsless acp-normalizer acp-web devtools-frontend moli browser-ingress agent-image agentrun-openai git-cache-proxy git-watchd task-contract taskd agentd hydra-acp llm-gateway cpu-max gliner-server node-status pi pi-acp pi-mcp-adapter pi-retry pi-tool-profile publish-agent-image pull-agent-image rad-peer r1s rns-server rnsh verdaccio foxbridge camoufox jev-ultrafast;
           inherit (pkgs.lattice) telegram-gateway;
           r1sd = pkgs.lattice.r1s;
           default = pkgs.lattice.rns-server;
@@ -445,6 +446,7 @@
         rnsh.imports = [ "${module-rnsh}" ];
         llm-gateway.imports = [ "${module-llm-gateway}" ];
         cpu-max = import ./modules/cpu-max;
+        gliner-server = import ./modules/gliner-server;
         agentrun-openai.imports = [ "${module-agentrun-openai}" ];
         pi.imports = [ "${module-pi}" ];
         pi-acp-daemon.imports = [ "${module-pi-acp-daemon}" ];
@@ -471,6 +473,7 @@
           self.nixosModules.rnsh
           self.nixosModules.llm-gateway
           self.nixosModules.cpu-max
+          self.nixosModules.gliner-server
           self.nixosModules.agentrun-openai
           self.nixosModules.pi
           self.nixosModules.pi-acp-daemon

@@ -84,6 +84,9 @@ Gateway балансирует модель `embedding` между
 `/v1/embeddings` поле `model` можно опустить. Для Google используются
 `/v1beta/models/embedding:embedContent` и `:batchEmbedContents`.
 
+Маршрут `gliner` в Chat Completions выполняет извлечение информации через
+[GLiNER2.5 Multi](./../../modules/gliner-server/README.md).
+
 Сам Gateway (Lattice-owned Go proxy поверх Bifrost) слушает на `127.0.0.1:9208`; в LAN открыт
 только Caddy на порту 80.
 

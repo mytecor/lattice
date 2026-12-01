@@ -47,9 +47,12 @@ class Upstream(http.server.BaseHTTPRequestHandler):
         self.requests.append(payload)
         # The integration boundary must preserve both the mapped model and schema.
         assert payload["model"] == "fixture-model"
-        assert payload["response_format"]["json_schema"]["strict"] is True
-        wrapped = payload["messages"][0]["content"] == "Return wrapped value 1."
-        content = '<think>fixture thought</think>{"value":1}' if wrapped else ('{"value":-1}' if len(self.requests) == 1 else '{"value":1}')
+        if "schema" in payload:
+            content = '{"entities":{"city":["Ханой"]}}'
+        else:
+            assert payload["response_format"]["json_schema"]["strict"] is True
+            wrapped = payload["messages"][0]["content"] == "Return wrapped value 1."
+            content = '<think>fixture thought</think>{"value":1}' if wrapped else ('{"value":-1}' if len(self.requests) == 1 else '{"value":1}')
         if payload.get("stream"):
             events = []
             for part in ["<thi", "nk>fixture thought</thi", 'nk>{"value":1}']:
@@ -188,6 +191,19 @@ def main():
                     else:
                         raise AssertionError("transformation leaked to an unconfigured logical model")
                     assert len(Upstream.requests) == before + 3
+
+                    extraction = {
+                        "model": "raw", "messages": [{"role": "user", "content": "Столица Вьетнама — Ханой."}],
+                        "schema": {"entities": {"city": "Name of a city"}}, "include_spans": True, "stream": False,
+                    }
+                    query = urllib.request.Request(url + "/v1/chat/completions", data=json.dumps(extraction).encode(),
+                                                   headers={"Content-Type": "application/json"})
+                    before = len(Upstream.requests)
+                    with urllib.request.urlopen(query, timeout=20) as response:
+                        result = json.load(response)
+                    assert Upstream.requests[before:] == [dict(extraction, model="fixture-model")]
+                    assert result["model"] == "raw"
+                    assert json.loads(result["choices"][0]["message"]["content"]) == {"entities": {"city": ["Ханой"]}}
                 except BaseException:
                     log.flush()
                     print(pathlib.Path(log.name).read_text(), file=sys.stderr)

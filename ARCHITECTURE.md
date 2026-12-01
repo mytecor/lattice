@@ -134,6 +134,7 @@ flowchart TD
         EmbeddingsDriver["embeddings-driver<br/>(Типизированный embeddings-адаптер)"]
         CpuMax["CPU-Max<br/>(EmbeddingGemma 2 на Intel N100)"]
         LlamaEmbeddings["llama-server<br/>(EmbeddingGemma 2 на Mac)"]
+        Gliner["gliner-server<br/>(Извлечение информации)"]
         HTTPDriver["http-driver<br/>(Bifrost HTTP-адаптер)"]
         JEVDriver["jev-driver<br/>(Нативные типизированные решения)"]
         Agentrun["agentrun-openai<br/>(OpenAI-совместимый шлюз)"]
@@ -216,6 +217,7 @@ flowchart TD
     EmbeddingsDriver -->|OpenAI-совместимый HTTP| CpuMax
     EmbeddingsDriver -->|OpenAI-совместимый HTTP через SSH-туннель| LlamaEmbeddings
     LLMGateway -->|NDJSON| HTTPDriver
+    HTTPDriver --> Gliner
     HTTPDriver --> Upstream
 
     GitWatchd --> MeshBus
@@ -429,6 +431,7 @@ flowchart TD
     subgraph Local["Локальный инференс"]
         CpuMax["CPU-Max на хомлабе<br/>(Инференс на Intel N100)"]
         MacLlama["llama-server на Mac<br/>(Metal-инференс GGUF)"]
+        Gliner["gliner-server<br/>(Извлечение информации)"]
     end
 
     subgraph Upstream["Внешние провайдеры инференса"]
@@ -473,6 +476,7 @@ flowchart TD
     EmbeddingsDriver -->|OpenAI-совместимый HTTP| CpuMax
     EmbeddingsDriver -->|OpenAI-совместимый HTTP через SSH-туннель| MacLlama
     Engine -->|NDJSON| HTTPDriver
+    HTTPDriver --> Gliner
     HTTPDriver --> Vertex
     HTTPDriver --> AIStudio
     HTTPDriver --> Gonka
@@ -978,3 +982,9 @@ OpenAI embeddings и Google `embedContent`/`batchEmbedContents` преобраз
 SSH-туннель. Gateway учитывает ожидаемое время ответа и доступность провайдеров.
 Для OpenAI `/v1/embeddings` модель `embedding` подставляется по умолчанию.
 llama-server освобождает веса после 20 минут простоя.
+
+### Локальное извлечение информации
+
+Маршрут `gliner` использует HTTP-драйвер шлюза и локальный
+[gliner-server](./modules/gliner-server/README.md). Клиент передаёт нативную
+`schema` в Chat Completions. Энкодер выполняется на Intel GPU.
