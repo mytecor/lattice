@@ -189,6 +189,10 @@ in
         file = ./secrets/llm-gateway-client-apartments-worker.age;
         mode = "0400";
       };
+      llm-gateway-client-school = {
+        file = ./secrets/llm-gateway-client-school.age;
+        mode = "0400";
+      };
       llm-gateway-client-mac = {
         file = ./secrets/llm-gateway-client-mac.age;
         mode = "0400";
@@ -563,6 +567,7 @@ in
       LATTICE_CLIENT_NODE_PI_KEY = config.age.secrets.llm-gateway-client-node-pi.path;
       LATTICE_CLIENT_APARTMENTS_API_KEY = config.age.secrets.llm-gateway-client-apartments-api.path;
       LATTICE_CLIENT_APARTMENTS_WORKER_KEY = config.age.secrets.llm-gateway-client-apartments-worker.path;
+      LATTICE_CLIENT_SCHOOL_KEY = config.age.secrets.llm-gateway-client-school.path;
       LATTICE_CLIENT_MAC_KEY = config.age.secrets.llm-gateway-client-mac.path;
       LATTICE_LLM_PROVIDER_GONKA_PROXY_KEY = config.age.secrets.llm-provider-gonka-gg-proxy.path;
       LATTICE_LLM_PROVIDER_GONKA_OPENBROKER_KEY = config.age.secrets.llm-provider-gonka-gg-openbroker.path;
@@ -588,6 +593,7 @@ in
         { id = "mac"; key = "env.LATTICE_CLIENT_MAC_KEY"; }
         { id = "apartments-api"; key = "env.LATTICE_CLIENT_APARTMENTS_API_KEY"; default_priority = "interactive"; }
         { id = "apartments-worker"; key = "env.LATTICE_CLIENT_APARTMENTS_WORKER_KEY"; default_priority = "background"; max_priority = "background"; }
+        { id = "school"; key = "env.LATTICE_CLIENT_SCHOOL_KEY"; default_priority = "interactive"; }
       ];
       providers = [
         {
