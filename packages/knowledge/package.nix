@@ -10,8 +10,8 @@ buildGo127Module {
   src = fetchFromGitHub {
     owner = "mytecor";
     repo = "knowledge";
-    rev = "759b6b90aef5571c816fba4c96d581c8e23de344";
-    hash = "sha256-1gCaLQzO5fBsRYA2aUieUhl8TlTzu9OtSUfDWd3vpZw=";
+    rev = "8ba674bf8202e3677c0c9d18b61be35c7b02b0d8";
+    hash = "sha256-F2qcsf6D9i+8oev0agp/901upWRVeb3j/FvFs3thMgQ=";
   };
 
   modRoot = "backend";
