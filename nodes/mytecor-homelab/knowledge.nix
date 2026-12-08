@@ -110,6 +110,8 @@ in
       EMBEDDING_BASE_URL = llmGatewayUrl;
       EMBEDDING_MODEL = "embedding";
       EMBEDDING_DIMS = "768";
+      EMBEDDING_BATCH_SIZE = "256";
+      EMBEDDING_CONCURRENCY = "2";
       SEARCH_GLINER_MODEL = "gliner";
     };
     serviceConfig = {
