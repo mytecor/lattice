@@ -199,6 +199,11 @@ Caddy по адресам `http://knowledge.mytecor-homelab.local/` и `https://
 `embedding` и batch-маршруты через раздельные ключи `knowledge-api` и `knowledge-worker`), а также
 регистрирует scrape `/metrics` в Prometheus через `LoadCredential`.
 
+Ежедневный `pg_dump` (`--format=custom --compress=zstd:3`) запускается таймером
+`knowledge-db-backup.timer` в `04:15 UTC` (с `Persistent=true` и ротацией последних 7 дампов)
+и сохраняется в `/persist/var/backup/knowledge` (симлинк `latest.dump`). Для восстановления:
+`sudo -u postgres pg_restore --clean --if-exists --dbname=knowledge /var/backup/knowledge/latest.dump`.
+
 ## Yggdrasil и mesh-доступ (f4-05)
 
 Наружу нода доступна через

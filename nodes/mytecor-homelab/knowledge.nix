@@ -6,6 +6,8 @@ let
   port = ports.knowledge;
   llmGatewayUrl = "http://${config.lattice.llm-gateway.settings.host}:${toString config.lattice.llm-gateway.settings.port}";
   secrets = config.age.secrets;
+  backupDir = "/var/backup/${service}";
+  backupKeepCount = 7;
 
   startScript = pkgs.writeShellScript "knowledge-start" ''
     set -euo pipefail
@@ -13,6 +15,38 @@ let
     export LLM_API_KEY="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/llm_api_key")"
     export LLM_WORKER_API_KEY="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/llm_worker_api_key")"
     exec ${lib.getExe pkgs.lattice.knowledge}
+  '';
+
+  backupScript = pkgs.writeShellScript "${service}-db-backup" ''
+    set -euo pipefail
+    export PATH="${lib.makeBinPath [ pkgs.coreutils ]}"
+
+    ts="$(date -u +%Y%m%d-%H%M%S)"
+    target="${backupDir}/${service}-''${ts}.dump"
+    tmp="''${target}.tmp"
+    trap 'rm -f "$tmp"' EXIT
+
+    ${config.services.postgresql.package}/bin/pg_dump \
+      --dbname=${service} \
+      --format=custom \
+      --compress=zstd:3 \
+      --lock-wait-timeout=30000 \
+      --file="$tmp"
+
+    if [ ! -s "$tmp" ]; then
+      echo "pg_dump produced empty backup file" >&2
+      exit 1
+    fi
+
+    mv -f "$tmp" "$target"
+    ln -sfn "$(basename "$target")" "${backupDir}/latest.dump"
+
+    mapfile -t dumps < <(ls -1t "${backupDir}/${service}"-*.dump 2>/dev/null || true)
+    if [ "''${#dumps[@]}" -gt ${toString backupKeepCount} ]; then
+      for old in "''${dumps[@]:${toString backupKeepCount}}"; do
+        rm -f "$old"
+      done
+    fi
   '';
 in
 {
@@ -145,6 +179,57 @@ in
       SystemCallArchitectures = "native";
       Restart = "on-failure";
       RestartSec = 5;
+    };
+  };
+
+  environment.persistence."/persist".directories = [
+    { directory = backupDir; user = "postgres"; group = "postgres"; mode = "0700"; }
+  ];
+
+  systemd.services."${service}-db-backup" = {
+    description = "Daily compressed pg_dump backup of the knowledge PostgreSQL database";
+    requires = [ "postgresql.target" ];
+    after = [ "postgresql.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      User = "postgres";
+      Group = "postgres";
+      UMask = "0077";
+      ExecStart = backupScript;
+      ReadWritePaths = [ backupDir ];
+      AmbientCapabilities = "";
+      CapabilityBoundingSet = "";
+      LockPersonality = true;
+      NoNewPrivileges = true;
+      PrivateDevices = true;
+      PrivateNetwork = true;
+      PrivateTmp = true;
+      ProtectClock = true;
+      ProtectControlGroups = true;
+      ProtectHome = true;
+      ProtectHostname = true;
+      ProtectKernelLogs = true;
+      ProtectKernelModules = true;
+      ProtectKernelTunables = true;
+      ProtectSystem = "strict";
+      RestrictAddressFamilies = [ "AF_UNIX" ];
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      SystemCallArchitectures = "native";
+      Nice = 10;
+      IOSchedulingClass = "idle";
+    };
+  };
+
+  systemd.timers."${service}-db-backup" = {
+    description = "Schedule daily PostgreSQL backup for knowledge";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "*-*-* 04:15:00 UTC";
+      RandomizedDelaySec = "15m";
+      Persistent = true;
+      Unit = "${service}-db-backup.service";
     };
   };
 
