@@ -25,7 +25,7 @@ let
   hostName = "node-a";
   meshDomain = "homelab.myt.su";
 
-  buildConfig = { useMesh ? true, useCloudflare ? false, meshExclude ? [ ], telegramGatewayPort ? null }:
+  buildConfig = { useMesh ? true, useCloudflare ? false, meshExclude ? [ ], telegramGatewayPort ? null, knowledgePort ? null }:
     (lib.nixosSystem {
       modules = [
         gatewayProfile
@@ -39,6 +39,7 @@ let
             if useCloudflare then "/run/agenix/caddy-cloudflare-token" else null;
           lattice.tcp-gateway.meshExclude = meshExclude;
           lattice.tcp-gateway.telegramGatewayPort = telegramGatewayPort;
+          lattice.tcp-gateway.knowledgePort = knowledgePort;
           # Enable the LLM gateway route (it is one of the proxiedServices).
           lattice.llm-gateway.enable = true;
           lattice.llm-gateway.settings.host = "127.0.0.1";
@@ -73,6 +74,18 @@ let
   };
   telegramHost = "telegram-gateway.${hostName}.local";
   telegramMeshTls = "https://telegram-gateway.${meshDomain}";
+  knowledgePort = 9231;
+  cfgKnowledge = buildConfig {
+    useMesh = true;
+    useCloudflare = true;
+    inherit knowledgePort;
+  };
+  cfgKnowledgeExcluded = buildConfig {
+    inherit knowledgePort;
+    meshExclude = [ "knowledge" ];
+  };
+  knowledgeHost = "knowledge.${hostName}.local";
+  knowledgeMeshTls = "https://knowledge.${meshDomain}";
 in
 assert !(builtins.hasAttr meshHostNoTls cfgOff.services.caddy.virtualHosts);
 
@@ -107,5 +120,16 @@ assert !(builtins.elem telegramPort cfgTelegram.networking.firewall.allowedTCPPo
 assert !(builtins.hasAttr "http://telegram-gateway.${meshDomain}" cfgTelegramExcluded.services.caddy.virtualHosts);
 assert !(builtins.hasAttr telegramMeshTls cfgTelegramExcluded.services.caddy.virtualHosts);
 assert !(builtins.hasAttr "http://${telegramHost}" cfg.services.caddy.virtualHosts);
+
+assert lib.hasInfix "reverse_proxy 127.0.0.1:${toString knowledgePort}"
+  cfgKnowledge.services.caddy.virtualHosts."http://${knowledgeHost}".extraConfig;
+assert builtins.hasAttr knowledgeMeshTls cfgKnowledge.services.caddy.virtualHosts;
+assert cfgKnowledge.services.caddy.virtualHosts.${knowledgeMeshTls}.extraConfig
+  == cfgKnowledge.services.caddy.virtualHosts."http://${knowledgeHost}".extraConfig;
+assert lib.hasInfix knowledgeHost cfgKnowledge.systemd.services.knowledge-mdns.script;
+assert !(builtins.elem knowledgePort cfgKnowledge.networking.firewall.allowedTCPPorts);
+assert !(builtins.hasAttr "http://knowledge.${meshDomain}" cfgKnowledgeExcluded.services.caddy.virtualHosts);
+assert !(builtins.hasAttr knowledgeMeshTls cfgKnowledgeExcluded.services.caddy.virtualHosts);
+assert !(builtins.hasAttr "http://${knowledgeHost}" cfg.services.caddy.virtualHosts);
 
 pkgs.runCommand "tcp-gateway-mesh-evaluation" { } "touch $out"

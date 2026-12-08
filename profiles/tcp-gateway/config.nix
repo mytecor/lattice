@@ -146,6 +146,10 @@ let
       reverse_proxy 127.0.0.1:${toString cfg.telegramGatewayPort}
     ''))
 
+    (mkIf (cfg.knowledgePort != null) (serviceSites "knowledge" ''
+      reverse_proxy 127.0.0.1:${toString cfg.knowledgePort}
+    ''))
+
     # 4. Authenticated LAN WebSocket ingress for the loopback-only Pi ACP daemon.
     (mkIf piAcpEnabled (serviceSites piAcpCfg.serviceName ''
       handle {
@@ -203,6 +207,12 @@ in
       type = types.nullOr types.port;
       default = null;
       description = "Loopback port of Telegram Gateway, or null to disable its ingress.";
+    };
+
+    knowledgePort = mkOption {
+      type = types.nullOr types.port;
+      default = null;
+      description = "Loopback port of Knowledge service, or null to disable its ingress.";
     };
 
     # f4-05: external (mesh) domain served by Caddy in parallel to the LAN
@@ -304,6 +314,9 @@ in
       (mkIf llmGatewayEnabled { llm-gateway-mdns = mdnsPublisher "llm-gateway"; })
       (mkIf (cfg.telegramGatewayPort != null) {
         telegram-gateway-mdns = mdnsPublisher "telegram-gateway";
+      })
+      (mkIf (cfg.knowledgePort != null) {
+        knowledge-mdns = mdnsPublisher "knowledge";
       })
       (mkIf piAcpEnabled {
         "${piAcpCfg.serviceName}-mdns" = mdnsPublisher piAcpCfg.serviceName;

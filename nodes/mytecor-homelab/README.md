@@ -186,6 +186,19 @@ Yggdrasil mesh через Caddy по адресам `http://telegram-gateway.myt
 Рабочая сессия хранится в `/persist/var/lib/telegram-gateway`, а журнал событий — в системном
 PostgreSQL (`/persist/var/lib/postgresql`).
 
+### Knowledge
+
+[Knowledge](https://github.com/mytecor/knowledge) принимает запросы из LAN и Yggdrasil mesh через
+Caddy по адресам `http://knowledge.mytecor-homelab.local/` и `https://knowledge.homelab.myt.su/`.
+Проверка `GET /healthz` доступна без ключа; `/v1/*` и `/metrics` защищены Bearer-ключом из
+`knowledge-api-key.age`.
+
+[Модуль ноды](./knowledge.nix) запускает единый процесс (`KNOWLEDGE_ROLE=all`, `LLM_MODE=hybrid`,
+`AUTO_MIGRATE=true`), использует системный PostgreSQL (`/persist/var/lib/postgresql`) с
+расширением `pgvector`, подключается к локальному `llm-gateway` (модели `gliner`,
+`embedding` и batch-маршруты через раздельные ключи `knowledge-api` и `knowledge-worker`), а также
+регистрирует scrape `/metrics` в Prometheus через `LoadCredential`.
+
 ## Yggdrasil и mesh-доступ (f4-05)
 
 Наружу нода доступна через
@@ -208,6 +221,7 @@ https://acp.homelab.myt.su/          — ACP (Pi)
 https://acp-ui.homelab.myt.su/       — web-клиент ACP (f13-01, с 2026-09-20)
 https://git-cache-proxy.homelab.myt.su/
 https://grafana.homelab.myt.su/      — Grafana (с 2026-09-21, за Authentik/SSO)
+https://knowledge.homelab.myt.su/    — Knowledge (HTTP API извлечения и поиска с Bearer-ключом)
 https://llm-gateway.homelab.myt.su/  — OpenAI-совместимый llm-gateway (с 2026-09-28, см. ниже)
 https://radicle.homelab.myt.su/
 https://status.homelab.myt.su/

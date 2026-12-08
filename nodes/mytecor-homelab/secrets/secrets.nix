@@ -12,6 +12,7 @@ in
   "telegram-gateway-session.age".publicKeys = [ admin node ];
   "telegram-gateway-env.age".publicKeys = [ admin node ];
   "telegram-gateway-access.age".publicKeys = [ admin node ];
+  "knowledge-api-key.age".publicKeys = [ admin node ];
   "wifi-ssid.age".publicKeys = [ admin node ];
   "wifi-password.age".publicKeys = [ admin node ];
   "hotspot-password.age".publicKeys = [ admin node ];
@@ -46,6 +47,8 @@ in
   "llm-gateway-client-node-pi.age".publicKeys = [ admin node ];
   "llm-gateway-client-apartments-api.age".publicKeys = [ admin node ];
   "llm-gateway-client-apartments-worker.age".publicKeys = [ admin node ];
+  "llm-gateway-client-knowledge-api.age".publicKeys = [ admin node ];
+  "llm-gateway-client-knowledge-worker.age".publicKeys = [ admin node ];
   "llm-gateway-client-school.age".publicKeys = [ admin node ];
   "llm-gateway-client-mac.age".publicKeys = [ admin node ];
   "grafana-admin-password.age".publicKeys = [ admin node ];

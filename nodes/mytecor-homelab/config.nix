@@ -189,6 +189,14 @@ in
         file = ./secrets/llm-gateway-client-apartments-worker.age;
         mode = "0400";
       };
+      llm-gateway-client-knowledge-api = {
+        file = ./secrets/llm-gateway-client-knowledge-api.age;
+        mode = "0400";
+      };
+      llm-gateway-client-knowledge-worker = {
+        file = ./secrets/llm-gateway-client-knowledge-worker.age;
+        mode = "0400";
+      };
       llm-gateway-client-school = {
         file = ./secrets/llm-gateway-client-school.age;
         mode = "0400";
@@ -567,6 +575,8 @@ in
       LATTICE_CLIENT_NODE_PI_KEY = config.age.secrets.llm-gateway-client-node-pi.path;
       LATTICE_CLIENT_APARTMENTS_API_KEY = config.age.secrets.llm-gateway-client-apartments-api.path;
       LATTICE_CLIENT_APARTMENTS_WORKER_KEY = config.age.secrets.llm-gateway-client-apartments-worker.path;
+      LATTICE_CLIENT_KNOWLEDGE_API_KEY = config.age.secrets.llm-gateway-client-knowledge-api.path;
+      LATTICE_CLIENT_KNOWLEDGE_WORKER_KEY = config.age.secrets.llm-gateway-client-knowledge-worker.path;
       LATTICE_CLIENT_SCHOOL_KEY = config.age.secrets.llm-gateway-client-school.path;
       LATTICE_CLIENT_MAC_KEY = config.age.secrets.llm-gateway-client-mac.path;
       LATTICE_LLM_PROVIDER_GONKA_PROXY_KEY = config.age.secrets.llm-provider-gonka-gg-proxy.path;
@@ -593,6 +603,8 @@ in
         { id = "mac"; key = "env.LATTICE_CLIENT_MAC_KEY"; }
         { id = "apartments-api"; key = "env.LATTICE_CLIENT_APARTMENTS_API_KEY"; default_priority = "interactive"; }
         { id = "apartments-worker"; key = "env.LATTICE_CLIENT_APARTMENTS_WORKER_KEY"; default_priority = "background"; max_priority = "background"; }
+        { id = "knowledge-api"; key = "env.LATTICE_CLIENT_KNOWLEDGE_API_KEY"; default_priority = "interactive"; }
+        { id = "knowledge-worker"; key = "env.LATTICE_CLIENT_KNOWLEDGE_WORKER_KEY"; default_priority = "background"; max_priority = "background"; }
         { id = "school"; key = "env.LATTICE_CLIENT_SCHOOL_KEY"; default_priority = "interactive"; }
       ];
       providers = [
@@ -792,7 +804,7 @@ in
       };
     } // lib.optionalAttrs (config.lattice.llm-gateway.package.supportsBatch or false) {
       batch = {
-        clients = [ "mac" "apartments-worker" ];
+        clients = [ "mac" "apartments-worker" "knowledge-worker" ];
         model = "smart";
         prefix = "batch";
         state_dir = "/var/lib/llm-gateway/batches";
@@ -978,7 +990,7 @@ in
     { directory = "/var/lib/caddy"; user = "caddy"; group = "caddy"; mode = "0750"; }
     # F14: Authentik SSO data (media/storage) survives reboots (impermanence).
     { directory = "/var/lib/authentik"; user = "authentik"; group = "authentik"; mode = "0750"; }
-    # Shared PostgreSQL cluster (Authentik + Telegram Gateway) survives reboots (impermanence).
+    # Shared PostgreSQL cluster (Authentik + Telegram Gateway + Knowledge) survives reboots (impermanence).
     { directory = "/var/lib/postgresql"; user = "postgres"; group = "postgres"; mode = "0750"; }
     # agentrun-openai: persistent native session metadata (resume IDs, never
     # message text) survives reboots. The gateway runs as root (shared Pi

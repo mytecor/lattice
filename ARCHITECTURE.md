@@ -123,7 +123,8 @@ flowchart TD
 
     subgraph Messaging["Telegram и хранилище"]
         TelegramGateway["telegram-gateway<br/>(HTTP API истории и журнала)"]
-        PostgreSQL["PostgreSQL<br/>(Общая БД: Authentik, telegram-gateway)"]
+        Knowledge["knowledge<br/>(Извлечение, хранение и поиск знаний)"]
+        PostgreSQL["PostgreSQL<br/>(Общая БД: Authentik, telegram-gateway, knowledge)"]
         Telegram["Telegram<br/>(MTProto API)"]
     end
 
@@ -180,7 +181,9 @@ flowchart TD
     Caddy --> AcpWeb
     Caddy <--> BrowserIngress
     Caddy --> TelegramGateway
+    Caddy --> Knowledge
     TelegramGateway --> PostgreSQL
+    Knowledge --> PostgreSQL
     TelegramGateway <-->|MTProto| Telegram
     BrowserIngress <--> Moli
     BrowserIngress <--> Foxbridge
@@ -195,6 +198,7 @@ flowchart TD
     Grafana -.-> Authentik
 
     Prometheus --> LLMGateway
+    Prometheus --> Knowledge
     Alloy -.-> CpuMax
     Prometheus --> NodeStatus
     Alloy --> Loki
@@ -205,6 +209,7 @@ flowchart TD
 
     ApartmentsAPI --> LLMGateway
     ApartmentsWorker --> LLMGateway
+    Knowledge --> LLMGateway
     HydraACP --> LLMGateway
     Agentrun --> MuseACP
     MuseACP --> Muse
@@ -260,6 +265,7 @@ flowchart TD
         LLMGatewaySvc["llm-gateway<br/>(API инференса)"]
         HydraACPSvc["hydra-acp<br/>(WebSocket ACP)"]
         TelegramGateway["telegram-gateway<br/>(HTTP API с ключом клиента)"]
+        KnowledgeSvc["knowledge<br/>(HTTP API знаний с ключом клиента)"]
         OtherServices["Кэш и GitOps<br/>(Radicle, git-cache, Verdaccio)"]
     end
 
@@ -280,6 +286,7 @@ flowchart TD
     Caddy --> LLMGatewaySvc
     Caddy --> HydraACPSvc
     Caddy --> TelegramGateway
+    Caddy --> KnowledgeSvc
     Caddy --> OtherServices
 
     GrafanaSvc -- "OIDC OAuth аутентификация" --> Authentik
@@ -415,6 +422,7 @@ flowchart TD
         DirectClient["Внешние клиенты<br/>(С клиентскими ключами)"]
         ApartmentsAPI["apartments-api<br/>(Интерактивный поиск)"]
         ApartmentsWorker["apartments-worker<br/>(Фоновый анализ каталога)"]
+        Knowledge["knowledge<br/>(Извлечение, эмбеддинги и семантический поиск)"]
     end
 
     subgraph Gateway["LLM Gateway"]
@@ -455,6 +463,8 @@ flowchart TD
     ApartmentsAPI --> Router
     ApartmentsWorker --> Router
     ApartmentsWorker --> BatchAPI
+    Knowledge --> Router
+    Knowledge --> BatchAPI
     ApartmentsWorker -->|Загрузка и подпись фотографий| BatchStorage
     BatchAPI -->|Фоновые строки standard| Router
     BatchAPI -->|Нативные батчи| HTTPDriver
@@ -494,6 +504,7 @@ flowchart TD
     subgraph Sources["Источники телеметрии"]
         SystemdUnits["Systemd сервисы<br/>(caddy, llm-gateway, etc.)"]
         LLMGateway["llm-gateway<br/>(Эндпоинт метрик и логи)"]
+        Knowledge["knowledge<br/>(Эндпоинт метрик API и очередей)"]
         CpuMax["CPU-Max<br/>(Журнал сервера)"]
         NodeStatus["node-status<br/>(Сборщик системных метрик)"]
     end
@@ -513,6 +524,7 @@ flowchart TD
     NodeStatus -- "Опрашивает статус юнитов" --> SystemdUnits
     Prometheus -- "Скрейпит метрики" --> NodeStatus
     Prometheus -- "Скрейпит метрики" --> LLMGateway
+    Prometheus -- "Скрейпит метрики" --> Knowledge
     Alloy -- "Читает journald логи" --> CpuMax
 
     Alloy -- "Читает journald логи" --> SystemdUnits

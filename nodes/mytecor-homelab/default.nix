@@ -7,5 +7,6 @@
     ./gemini.nix
     ./muse.nix
     ./telegram-gateway.nix
+    ./knowledge.nix
   ];
 }
