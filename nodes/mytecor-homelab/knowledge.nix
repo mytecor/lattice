@@ -57,10 +57,10 @@ in
   systemd.services."${service}-db-extensions" = {
     description = "Ensure pgvector extension exists in the knowledge database";
     wantedBy = [ "multi-user.target" ];
-    requires = [ "postgresql.service" ];
-    after = [ "postgresql.service" ];
+    requires = [ "postgresql.target" ];
+    after = [ "postgresql.target" ];
     before = [ "${service}.service" ];
-    partOf = [ "postgresql.service" ];
+    partOf = [ "postgresql.target" ];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
@@ -80,10 +80,10 @@ in
     description = "Knowledge extraction, versioning, and temporal/semantic search service";
     wantedBy = [ "multi-user.target" ];
     wants = [ "network-online.target" "llm-gateway.service" ];
-    requires = [ "postgresql.service" "${service}-db-extensions.service" ];
+    requires = [ "postgresql.target" "${service}-db-extensions.service" ];
     after = [
       "network-online.target"
-      "postgresql.service"
+      "postgresql.target"
       "${service}-db-extensions.service"
       "llm-gateway.service"
     ];
