@@ -14,6 +14,7 @@ let
     export API_KEY="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/api_key")"
     export LLM_API_KEY="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/llm_api_key")"
     export LLM_WORKER_API_KEY="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/llm_worker_api_key")"
+    export MEDIA_API_TOKEN="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/media_api_token")"
     exec ${lib.getExe pkgs.lattice.knowledge}
   '';
 
@@ -52,6 +53,10 @@ in
 {
   age.secrets.knowledge-api-key = {
     file = ./secrets/knowledge-api-key.age;
+    mode = "0400";
+  };
+  age.secrets.depot-media-token = {
+    file = ./secrets/depot-media-token.age;
     mode = "0400";
   };
 
@@ -123,6 +128,7 @@ in
     ];
     restartTriggers = [
       secrets.knowledge-api-key.file
+      secrets.depot-media-token.file
       secrets.llm-gateway-client-knowledge-api.file
       secrets.llm-gateway-client-knowledge-worker.file
     ];
@@ -155,6 +161,7 @@ in
       UMask = "0077";
       LoadCredential = [
         "api_key:${secrets.knowledge-api-key.path}"
+        "media_api_token:${secrets.depot-media-token.path}"
         "llm_api_key:${secrets.llm-gateway-client-knowledge-api.path}"
         "llm_worker_api_key:${secrets.llm-gateway-client-knowledge-worker.path}"
       ];

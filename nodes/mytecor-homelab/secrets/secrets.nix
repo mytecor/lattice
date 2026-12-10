@@ -13,6 +13,7 @@ in
   "telegram-gateway-env.age".publicKeys = [ admin node ];
   "telegram-gateway-access.age".publicKeys = [ admin node ];
   "knowledge-api-key.age".publicKeys = [ admin node ];
+  "depot-media-token.age".publicKeys = [ admin node ];
   "wifi-ssid.age".publicKeys = [ admin node ];
   "wifi-password.age".publicKeys = [ admin node ];
   "hotspot-password.age".publicKeys = [ admin node ];
