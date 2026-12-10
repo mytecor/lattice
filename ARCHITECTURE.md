@@ -124,6 +124,7 @@ flowchart TD
     subgraph Messaging["Telegram и хранилище"]
         TelegramGateway["telegram-gateway<br/>(HTTP API истории и журнала)"]
         Knowledge["knowledge<br/>(Извлечение, хранение и поиск знаний)"]
+        DepotMedia["depot-api на Mac<br/>(HTTP Media API и presign через SSH-туннель)"]
         PostgreSQL["PostgreSQL<br/>(Общая БД: Authentik, telegram-gateway, knowledge)"]
         Telegram["Telegram<br/>(MTProto API)"]
     end
@@ -184,6 +185,7 @@ flowchart TD
     Caddy --> Knowledge
     TelegramGateway --> PostgreSQL
     Knowledge --> PostgreSQL
+    Knowledge --> DepotMedia
     TelegramGateway <-->|MTProto| Telegram
     BrowserIngress <--> Moli
     BrowserIngress <--> Foxbridge

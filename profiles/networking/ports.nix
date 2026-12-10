@@ -5,6 +5,7 @@
   telegram-gateway = 9229;
   gliner-server = 9230;
   knowledge = 9231;
+  mac-depot-media-tunnel = 9232;
   pi-acp = 55514;
   radicle-node = 8776;
   radicle-httpd = 8080;

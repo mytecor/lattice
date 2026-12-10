@@ -147,6 +147,7 @@ in
       EMBEDDING_BATCH_SIZE = "256";
       EMBEDDING_CONCURRENCY = "2";
       SEARCH_GLINER_MODEL = "gliner";
+      MEDIA_BASE_URL = "http://127.0.0.1:${toString ports.mac-depot-media-tunnel}";
     };
     serviceConfig = {
       User = service;
