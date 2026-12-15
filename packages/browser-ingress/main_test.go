@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -363,5 +364,109 @@ func TestActiveClientPreventsReset(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for reset after disconnect")
+	}
+}
+
+func TestSurplusIdleTabsAreClosed(t *testing.T) {
+	var mu sync.Mutex
+	targets := []discoveryTarget{
+		{ID: "tab-1", Type: "page", URL: "https://example.com/1"},
+		{ID: "tab-2", Type: "page", URL: "about:blank"},
+		{ID: "tab-3", Type: "page", URL: "https://example.com/3"},
+	}
+	var closed []string
+	navigated := make(chan string, 4)
+
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/json/list" {
+			mu.Lock()
+			list := make([]discoveryTarget, len(targets))
+			for i, tgt := range targets {
+				tgt.Socket = "ws://" + r.Host + "/devtools/page/" + tgt.ID
+				list[i] = tgt
+			}
+			mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(list)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/json/close/") {
+			id := strings.TrimPrefix(r.URL.Path, "/json/close/")
+			mu.Lock()
+			closed = append(closed, id)
+			kept := targets[:0]
+			for _, tgt := range targets {
+				if tgt.ID != id {
+					kept = append(kept, tgt)
+				}
+			}
+			targets = kept
+			mu.Unlock()
+			w.WriteHeader(http.StatusOK)
+			_, _ = io.WriteString(w, "Target is closing")
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/devtools/page/") && isWebSocketUpgrade(r) {
+			id := strings.TrimPrefix(r.URL.Path, "/devtools/page/")
+			hj, ok := w.(http.Hijacker)
+			if !ok {
+				http.Error(w, "hijack not supported", 500)
+				return
+			}
+			conn, brw, err := hj.Hijack()
+			if err != nil {
+				return
+			}
+			defer conn.Close()
+			_, _ = brw.WriteString("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n\r\n")
+			_ = brw.Flush()
+
+			opcode, payload, err := readWSFrame(brw.Reader)
+			if err != nil || opcode != 0x1 {
+				return
+			}
+			// Send CDP reply before client sends close frame to confirm client waits for reply.
+			reply := []byte(`{"id":1,"result":{"frameId":"main"}}`)
+			frame := append([]byte{0x81, byte(len(reply))}, reply...)
+			_, _ = conn.Write(frame)
+			closeOp, _, _ := readWSFrame(brw.Reader)
+			if closeOp != 0x8 {
+				t.Errorf("expected websocket close frame after CDP reply, got opcode 0x%x", closeOp)
+			}
+
+			mu.Lock()
+			for i := range targets {
+				if targets[i].ID == id {
+					targets[i].URL = "about:blank"
+				}
+			}
+			mu.Unlock()
+			navigated <- id + ":" + string(payload)
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer backend.Close()
+
+	u, _ := url.Parse(backend.URL)
+	tr := newTracker(50*time.Millisecond, 15*time.Millisecond, u)
+	defer tr.Close()
+
+	select {
+	case msg := <-navigated:
+		if !strings.HasPrefix(msg, "tab-3:") || !strings.Contains(msg, "Page.navigate") {
+			t.Fatalf("unexpected navigation on remaining tab: %s", msg)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for remaining tab reset")
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	if len(closed) != 2 || closed[0] != "tab-1" || closed[1] != "tab-2" {
+		t.Fatalf("expected surplus tabs tab-1 and tab-2 to be closed, got %v", closed)
+	}
+	if len(targets) != 1 || targets[0].ID != "tab-3" || targets[0].URL != "about:blank" {
+		t.Fatalf("expected single remaining blank tab-3, got %+v", targets)
 	}
 }

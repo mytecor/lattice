@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/binary"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -208,22 +209,18 @@ func (t *tracker) reap(now time.Time) {
 			continue
 		}
 
-		liveKeys := make(map[string]bool)
+		pageTargets := make([]discoveryTarget, 0, len(targets))
 		for _, target := range targets {
-			if target.Type != "page" {
-				continue
+			if target.Type == "page" {
+				pageTargets = append(pageTargets, target)
 			}
+		}
+
+		remainingPages := len(pageTargets)
+		liveKeys := make(map[string]bool, len(pageTargets))
+		for _, target := range pageTargets {
 			key := upstream.String() + "|" + target.ID
 			liveKeys[key] = true
-
-			if target.URL == "about:blank" {
-				t.mu.Lock()
-				if st, ok := t.states[key]; ok && st.activeClients == 0 {
-					st.lastActive = now
-				}
-				t.mu.Unlock()
-				continue
-			}
 
 			t.mu.Lock()
 			st, ok := t.states[key]
@@ -236,26 +233,57 @@ func (t *tracker) reap(now time.Time) {
 				t.mu.Unlock()
 				continue
 			}
-			idle := now.Sub(st.lastActive) >= t.idleTimeout
+			// Keep a single idle about:blank tab alive so discovery always has a page target.
+			if remainingPages <= 1 && target.URL == "about:blank" {
+				st.lastActive = now
+				t.mu.Unlock()
+				continue
+			}
+			idleFor := now.Sub(st.lastActive)
+			idle := idleFor >= t.idleTimeout
 			t.mu.Unlock()
 
-			if idle {
-				log.Printf("target %s (%s) idle for %v, resetting to about:blank", target.ID, target.URL, now.Sub(st.lastActive))
-				socketURL := target.Socket
-				if socketURL == "" {
-					socketURL = fmt.Sprintf("ws://%s/devtools/page/%s", upstream.Host, target.ID)
-				} else if u, err := url.Parse(socketURL); err == nil {
-					u.Host = upstream.Host
-					u.Scheme = "ws"
-					socketURL = u.String()
-				}
-				if err := navigateToBlank(socketURL); err != nil {
-					log.Printf("failed to reset target %s to about:blank: %v", target.ID, err)
-				} else {
+			if !idle {
+				continue
+			}
+
+			// Close surplus idle tabs (including extra about:blank tabs) instead of letting
+			// them accumulate indefinitely in the browser process.
+			if remainingPages > 1 {
+				if err := t.closeTarget(upstream, target.ID); err == nil {
+					remainingPages--
+					log.Printf("target %s (%s) idle for %v, closed", target.ID, target.URL, idleFor)
 					t.mu.Lock()
-					st.lastActive = now
+					delete(t.states, key)
 					t.mu.Unlock()
+					continue
+				} else {
+					log.Printf("failed to close idle target %s (%s): %v", target.ID, target.URL, err)
 				}
+			}
+
+			if target.URL == "about:blank" {
+				t.mu.Lock()
+				st.lastActive = now
+				t.mu.Unlock()
+				continue
+			}
+
+			log.Printf("target %s (%s) idle for %v, resetting to about:blank", target.ID, target.URL, idleFor)
+			socketURL := target.Socket
+			if socketURL == "" {
+				socketURL = fmt.Sprintf("ws://%s/devtools/page/%s", upstream.Host, target.ID)
+			} else if u, err := url.Parse(socketURL); err == nil {
+				u.Host = upstream.Host
+				u.Scheme = "ws"
+				socketURL = u.String()
+			}
+			if err := navigateToBlank(socketURL); err != nil {
+				log.Printf("failed to reset target %s to about:blank: %v", target.ID, err)
+			} else {
+				t.mu.Lock()
+				st.lastActive = now
+				t.mu.Unlock()
 			}
 		}
 
@@ -267,6 +295,63 @@ func (t *tracker) reap(now time.Time) {
 		}
 		t.mu.Unlock()
 	}
+}
+
+func (t *tracker) closeTarget(upstream *url.URL, targetID string) error {
+	endpoint := upstream.ResolveReference(&url.URL{Path: "/json/close/" + url.PathEscape(targetID)})
+	resp, err := t.httpClient.Get(endpoint.String())
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, resp.Body)
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("unexpected status %s", resp.Status)
+	}
+	return nil
+}
+
+func readWSFrame(r *bufio.Reader) (opcode byte, payload []byte, err error) {
+	hdr := make([]byte, 2)
+	if _, err := io.ReadFull(r, hdr); err != nil {
+		return 0, nil, err
+	}
+	opcode = hdr[0] & 0x0F
+	masked := (hdr[1] & 0x80) != 0
+	length := uint64(hdr[1] & 0x7F)
+	switch length {
+	case 126:
+		var ext [2]byte
+		if _, err := io.ReadFull(r, ext[:]); err != nil {
+			return 0, nil, err
+		}
+		length = uint64(binary.BigEndian.Uint16(ext[:]))
+	case 127:
+		var ext [8]byte
+		if _, err := io.ReadFull(r, ext[:]); err != nil {
+			return 0, nil, err
+		}
+		length = binary.BigEndian.Uint64(ext[:])
+	}
+	if length > 1<<20 {
+		return 0, nil, fmt.Errorf("websocket frame too large: %d", length)
+	}
+	var mask [4]byte
+	if masked {
+		if _, err := io.ReadFull(r, mask[:]); err != nil {
+			return 0, nil, err
+		}
+	}
+	payload = make([]byte, length)
+	if _, err := io.ReadFull(r, payload); err != nil {
+		return 0, nil, err
+	}
+	if masked {
+		for i := range payload {
+			payload[i] ^= mask[i%4]
+		}
+	}
+	return opcode, payload, nil
 }
 
 func navigateToBlank(wsURL string) error {
@@ -320,6 +405,28 @@ func navigateToBlank(wsURL string) error {
 		return err
 	}
 
+	// Wait for the CDP command reply before closing so the browser finishes
+	// handling Page.navigate instead of detaching the session mid-navigation.
+	_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	for {
+		opcode, data, err := readWSFrame(reader)
+		if err != nil {
+			break
+		}
+		if opcode == 0x8 {
+			break
+		}
+		if opcode == 0x1 {
+			var reply struct {
+				ID int `json:"id"`
+			}
+			if json.Unmarshal(data, &reply) == nil && reply.ID == 1 {
+				break
+			}
+		}
+	}
+
+	_ = conn.SetWriteDeadline(time.Now().Add(1 * time.Second))
 	closeFrame := []byte{0x88, 0x80, 0x00, 0x00, 0x00, 0x00}
 	_, _ = conn.Write(closeFrame)
 	return nil
