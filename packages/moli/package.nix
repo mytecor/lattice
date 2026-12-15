@@ -4,10 +4,10 @@ let
 in
 stdenv.mkDerivation rec {
   pname = "moli";
-  version = "1.1.22";
+  version = "1.1.31";
   src = fetchurl {
     url = "https://github.com/lexmount/moli/releases/download/v${version}/moli-x86_64-unknown-linux-gnu.tar.gz";
-    hash = "sha256-fhD5pbYjcdpWIDshrAFyu+PDYm3hifw3QrkbLiuM3Tk=";
+    hash = "sha256-U/2wk4ZLZ6ZFIlzt+V+R/9AkOwAJhKuApI3b20OCj4s=";
   };
   nativeBuildInputs = [ patchelf makeWrapper ];
   buildInputs = runtimeLibs;
