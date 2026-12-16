@@ -8,5 +8,8 @@
     ./muse.nix
     ./telegram-gateway.nix
     ./knowledge.nix
+    ./parser.nix
+    ./depot.nix
+    ./apartments-workers.nix
   ];
 }

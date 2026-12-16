@@ -6,12 +6,19 @@ let
   port = ports.knowledge;
   llmGatewayUrl = "http://${config.lattice.llm-gateway.settings.host}:${toString config.lattice.llm-gateway.settings.port}";
   secrets = config.age.secrets;
+  readOnlyKeyFile = ./secrets/knowledge-readonly-api-key.age;
+  hasReadOnlyKey = builtins.pathExists readOnlyKeyFile;
+  hasLocalDepot = builtins.pathExists ./secrets/depot-s3-env.age;
+  mediaPort = if hasLocalDepot then ports.depot-api else ports.mac-depot-media-tunnel;
   backupDir = "/var/backup/${service}";
   backupKeepCount = 7;
 
   startScript = pkgs.writeShellScript "knowledge-start" ''
     set -euo pipefail
     export API_KEY="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/api_key")"
+    if [ -r "$CREDENTIALS_DIRECTORY/readonly_api_key" ]; then
+      export READONLY_API_KEYS="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/readonly_api_key")"
+    fi
     export LLM_API_KEY="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/llm_api_key")"
     export LLM_WORKER_API_KEY="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/llm_worker_api_key")"
     export MEDIA_API_TOKEN="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/media_api_token")"
@@ -51,13 +58,20 @@ let
   '';
 in
 {
-  age.secrets.knowledge-api-key = {
-    file = ./secrets/knowledge-api-key.age;
-    mode = "0400";
-  };
-  age.secrets.depot-media-token = {
-    file = ./secrets/depot-media-token.age;
-    mode = "0400";
+  age.secrets = {
+    knowledge-api-key = {
+      file = ./secrets/knowledge-api-key.age;
+      mode = "0400";
+    };
+    depot-media-token = {
+      file = ./secrets/depot-media-token.age;
+      mode = "0400";
+    };
+  } // lib.optionalAttrs hasReadOnlyKey {
+    knowledge-readonly-api-key = {
+      file = readOnlyKeyFile;
+      mode = "0400";
+    };
   };
 
   users.groups.${service} = { };
@@ -131,6 +145,8 @@ in
       secrets.depot-media-token.file
       secrets.llm-gateway-client-knowledge-api.file
       secrets.llm-gateway-client-knowledge-worker.file
+    ] ++ lib.optionals hasReadOnlyKey [
+      secrets.knowledge-readonly-api-key.file
     ];
     environment = {
       DATABASE_URL = "host=/run/postgresql dbname=${service} user=${service} sslmode=disable";
@@ -153,7 +169,7 @@ in
       EMBEDDING_BATCH_SIZE = "256";
       EMBEDDING_CONCURRENCY = "2";
       SEARCH_GLINER_MODEL = "gliner";
-      MEDIA_BASE_URL = "http://127.0.0.1:${toString ports.mac-depot-media-tunnel}";
+      MEDIA_BASE_URL = "http://127.0.0.1:${toString mediaPort}";
     };
     serviceConfig = {
       User = service;
@@ -164,6 +180,8 @@ in
         "media_api_token:${secrets.depot-media-token.path}"
         "llm_api_key:${secrets.llm-gateway-client-knowledge-api.path}"
         "llm_worker_api_key:${secrets.llm-gateway-client-knowledge-worker.path}"
+      ] ++ lib.optionals hasReadOnlyKey [
+        "readonly_api_key:${secrets.knowledge-readonly-api-key.path}"
       ];
       ExecStart = startScript;
       AmbientCapabilities = "";

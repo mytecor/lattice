@@ -297,6 +297,7 @@
           r1s = final.callPackage ./packages/r1s/package.nix { go = final.go_1_27; };
           telegram-gateway = final.callPackage ./packages/telegram-gateway/package.nix { go = final.go_1_27; };
           knowledge = final.callPackage ./packages/knowledge/package.nix { };
+          parser = final.callPackage ./packages/parser/package.nix { };
           # F10: immutable OCI agent runtime image and IPFS distribution tools.
           agent-image = final.callPackage ./packages/agent-image/package.nix {
             pi = final.lattice.pi;

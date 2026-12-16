@@ -596,7 +596,7 @@ in
     };
 
     settings = {
-      log_level = "debug";
+      log_level = "info";
       default_embedding_model = "embedding";
       client_api_keys = [
         { id = "node-pi"; key = "env.LATTICE_CLIENT_NODE_PI_KEY"; }

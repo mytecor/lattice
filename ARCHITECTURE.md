@@ -121,11 +121,15 @@ flowchart TD
         Camoufox["Camoufox<br/>(Браузер агента)"]
     end
 
-    subgraph Messaging["Telegram и хранилище"]
+    subgraph Messaging["Telegram, сбор данных и хранилище"]
         TelegramGateway["telegram-gateway<br/>(HTTP API истории и журнала)"]
         Knowledge["knowledge<br/>(Извлечение, хранение и поиск знаний)"]
-        DepotMedia["depot-api на Mac<br/>(HTTP Media API и presign через SSH-туннель)"]
-        PostgreSQL["PostgreSQL<br/>(Общая БД: Authentik, telegram-gateway, knowledge)"]
+        DepotAPI["depot-api<br/>(Локальный Media CAS и HTTP-приём объявлений)"]
+        DepotWorkers["depot-workers<br/>(Обработка, санитизация и синк в knowledge)"]
+        DepotScrapers["depot-scrapers<br/>(Скраперы источников объявлений)"]
+        Parser["parser<br/>(HTML AST парсер-сервис)"]
+        NATS["NATS JetStream<br/>(Очереди пайплайна объявлений)"]
+        PostgreSQL["PostgreSQL<br/>(Общая БД: Authentik, telegram-gateway, knowledge, depot, apartments)"]
         Telegram["Telegram<br/>(MTProto API)"]
     end
 
@@ -185,7 +189,23 @@ flowchart TD
     Caddy --> Knowledge
     TelegramGateway --> PostgreSQL
     Knowledge --> PostgreSQL
-    Knowledge --> DepotMedia
+    Knowledge --> DepotAPI
+    DepotAPI --> PostgreSQL
+    DepotAPI --> NATS
+    DepotWorkers --> PostgreSQL
+    DepotWorkers --> NATS
+    DepotWorkers --> Knowledge
+    DepotWorkers --> DepotAPI
+    DepotWorkers --> LLMGateway
+    DepotScrapers --> DepotAPI
+    DepotScrapers --> NATS
+    DepotScrapers --> Parser
+    DepotScrapers --> TelegramGateway
+    DepotScrapers --> BrowserIngress
+    ApartmentsWorker --> PostgreSQL
+    ApartmentsWorker --> NATS
+    ApartmentsWorker --> Knowledge
+    ApartmentsWorker --> DepotAPI
     TelegramGateway <-->|MTProto| Telegram
     BrowserIngress <--> Moli
     BrowserIngress <--> Foxbridge

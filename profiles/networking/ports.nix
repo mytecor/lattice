@@ -6,6 +6,9 @@
   gliner-server = 9230;
   knowledge = 9231;
   mac-depot-media-tunnel = 9232;
+  depot-api = 9233;
+  parser = 9234;
+  nats = 4222;
   pi-acp = 55514;
   radicle-node = 8776;
   radicle-httpd = 8080;
