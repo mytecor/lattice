@@ -12,6 +12,20 @@ let
   apartmentsBin = "/var/lib/admyt/bin/apartments";
   apartmentsDB = "host=/run/postgresql dbname=apartments user=apartments sslmode=disable";
   natsURL = "nats://127.0.0.1:${toString ports.nats}";
+  servingPublicationTables = ''
+      cities,
+      listings,
+      apartment_cards,
+      apartment_card_members,
+      apartment_card_source_links,
+      apartment_description_translations,
+      building_groups,
+      feature_definitions,
+      group_members,
+      listing_fact_cities,
+      osm_location_references,
+      photos (url, sha256, processed_at, last_error),
+      videos (url, sha256, mime_type)'';
 
   workersStart = pkgs.writeShellScript "apartments-workers-start" ''
     set -euo pipefail
@@ -69,18 +83,18 @@ in
     { directory = backupDir; user = "postgres"; group = "postgres"; mode = "0700"; }
   ];
 
-  systemd.services.apartments-serving-publication = lib.mkIf enabled {
-    description = "Ensure PostGIS/pgvector extensions, replica role, and apartments_serving logical publication";
+  systemd.services.apartments-db-init = lib.mkIf enabled {
+    description = "Ensure PostGIS/pgvector extensions and apartments_replica role";
     wantedBy = [ "multi-user.target" ];
     requires = [ "postgresql.target" ];
     after = [ "postgresql.target" ];
-    before = [ "apartments-init.service" "apartments-workers.service" ];
+    before = [ "apartments-init.service" "apartments-serving-publication.service" "apartments-workers.service" ];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
       User = "postgres";
       LoadCredential = lib.optional hasReplicaPass "replica_pass:${secrets.apartments-replica-password.path}";
-      ExecStart = pkgs.writeShellScript "apartments-publication-init" ''
+      ExecStart = pkgs.writeShellScript "apartments-db-init" ''
         set -euo pipefail
         PSQL="${config.services.postgresql.package}/bin/psql --dbname=apartments --set=ON_ERROR_STOP=1"
         $PSQL --command="CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS vector;"
@@ -97,32 +111,10 @@ ALTER ROLE apartments_replica WITH PASSWORD :'pass';
 GRANT CONNECT ON DATABASE apartments TO apartments_replica;
 GRANT USAGE ON SCHEMA public TO apartments_replica;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO apartments_replica;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO apartments_replica;
+ALTER DEFAULT PRIVILEGES FOR ROLE apartments IN SCHEMA public GRANT SELECT ON TABLES TO apartments_replica;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT ON TABLES TO apartments_replica;
 SQL
         fi
-        # Create publication once tables exist (after migrations or restore).
-        $PSQL <<'SQL'
-DO $$
-BEGIN
-  IF to_regclass('public.cities') IS NOT NULL
-     AND NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'apartments_serving') THEN
-    CREATE PUBLICATION apartments_serving FOR TABLE
-      cities,
-      listings,
-      apartment_cards,
-      apartment_card_members,
-      apartment_card_source_links,
-      apartment_description_translations,
-      building_groups,
-      feature_definitions,
-      group_members,
-      listing_fact_cities,
-      osm_location_references,
-      photos (url, sha256, processed_at, last_error),
-      videos (url, sha256, mime_type);
-  END IF;
-END$$;
-SQL
       '';
     };
   };
@@ -130,9 +122,9 @@ SQL
   systemd.services.apartments-init = lib.mkIf enabled {
     description = "Ensure apartments DB migrations and NATS JetStream streams";
     wantedBy = [ "multi-user.target" ];
-    requires = [ "postgresql.target" "nats.service" "apartments-serving-publication.service" ];
-    after = [ "postgresql.target" "nats.service" "apartments-serving-publication.service" ];
-    before = [ "apartments-workers.service" ];
+    requires = [ "postgresql.target" "nats.service" "apartments-db-init.service" ];
+    after = [ "postgresql.target" "nats.service" "apartments-db-init.service" ];
+    before = [ "apartments-serving-publication.service" "apartments-workers.service" ];
     unitConfig.ConditionPathExists = apartmentsBin;
     environment = {
       DATABASE_URL = apartmentsDB;
@@ -154,11 +146,49 @@ SQL
     };
   };
 
+  systemd.services.apartments-serving-publication = lib.mkIf enabled {
+    description = "Converge apartments_serving logical replication publication after migrations";
+    wantedBy = [ "multi-user.target" ];
+    requires = [ "postgresql.target" "apartments-db-init.service" ];
+    after = [ "postgresql.target" "apartments-db-init.service" "apartments-init.service" ];
+    before = [ "apartments-workers.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      User = "postgres";
+      ExecStart = pkgs.writeShellScript "apartments-publication-sync" ''
+        set -euo pipefail
+        PSQL="${config.services.postgresql.package}/bin/psql --dbname=apartments --set=ON_ERROR_STOP=1"
+        $PSQL <<'SQL'
+DO $$
+BEGIN
+  IF to_regclass('public.cities') IS NULL THEN
+    RAISE NOTICE 'apartments schema not migrated yet; skipping apartments_serving publication sync';
+    RETURN;
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'apartments_serving') THEN
+    CREATE PUBLICATION apartments_serving FOR TABLE
+${servingPublicationTables};
+  ELSE
+    ALTER PUBLICATION apartments_serving SET TABLE
+${servingPublicationTables};
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'apartments_replica') THEN
+    GRANT SELECT ON ALL TABLES IN SCHEMA public TO apartments_replica;
+  END IF;
+END$$;
+SQL
+      '';
+    };
+  };
+
   systemd.services.apartments-workers = lib.mkIf enabled {
     description = "Apartments background workers (projection, grouping, clustering embeddings, descriptions)";
     wantedBy = [ "multi-user.target" ];
-    requires = [ "postgresql.target" "nats.service" "apartments-serving-publication.service" "apartments-init.service" ];
-    after = [ "postgresql.target" "nats.service" "apartments-init.service" "knowledge.service" "depot-api.service" "llm-gateway.service" ];
+    requires = [ "postgresql.target" "nats.service" "apartments-db-init.service" "apartments-init.service" "apartments-serving-publication.service" ];
+    after = [ "postgresql.target" "nats.service" "apartments-db-init.service" "apartments-init.service" "apartments-serving-publication.service" "knowledge.service" "depot-api.service" "llm-gateway.service" ];
     unitConfig.ConditionPathExists = apartmentsBin;
     environment = {
       DATABASE_URL = apartmentsDB;
