@@ -8,6 +8,10 @@ let
   enabled = builtins.pathExists ./secrets/depot-s3-env.age;
   backupDir = "/var/backup/apartments";
   backupKeepCount = 7;
+  # Public Web VPS nodes allowed to subscribe to `apartments_serving` over Yggdrasil.
+  replicaAllowedYggIPs = [
+    "201:1d43:c646:ba07:41cd:cda6:75f5:b6bd" # admyt Contabo VPS
+  ];
 
   apartmentsBin = "/var/lib/admyt/bin/apartments";
   apartmentsDB = "host=/run/postgresql dbname=apartments user=apartments sslmode=disable";
@@ -58,14 +62,29 @@ in
   # Enable PostgreSQL logical replication slots (supports up to 10 public Web VPS replicas).
   services.postgresql = {
     enable = true;
+    enableTCPIP = lib.mkIf (enabled && hasReplicaPass) true;
     extensions = ps: [ ps.pgvector ps.postgis ];
     settings = {
       wal_level = "logical";
       max_replication_slots = 10;
       max_wal_senders = 10;
     };
+    authentication = lib.mkIf (enabled && hasReplicaPass) (lib.mkAfter (
+      lib.concatMapStrings (ip: ''
+        host apartments apartments_replica ${ip}/128 scram-sha-256
+      '') replicaAllowedYggIPs
+    ));
     ensureDatabases = lib.mkIf enabled [ "apartments" ];
     ensureUsers = lib.mkIf enabled [{ name = "apartments"; ensureDBOwnership = true; }];
+  };
+
+  networking.firewall = lib.mkIf (enabled && hasReplicaPass) {
+    extraCommands = lib.concatMapStrings (ip: ''
+      ip6tables -A nixos-fw -i ygg0 -s ${ip}/128 -p tcp --dport 5432 -j nixos-fw-accept
+    '') replicaAllowedYggIPs;
+    extraStopCommands = lib.concatMapStrings (ip: ''
+      ip6tables -D nixos-fw -i ygg0 -s ${ip}/128 -p tcp --dport 5432 -j nixos-fw-accept 2>/dev/null || true
+    '') replicaAllowedYggIPs;
   };
 
   age.secrets = lib.optionalAttrs (enabled && hasReplicaPass) {
