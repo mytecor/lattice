@@ -110,11 +110,16 @@ BEGIN
       cities,
       listings,
       apartment_cards,
+      apartment_card_members,
+      apartment_card_source_links,
+      apartment_description_translations,
+      building_groups,
+      feature_definitions,
       group_members,
-      catalogue_apartments,
+      listing_fact_cities,
+      osm_location_references,
       photos (url, sha256, processed_at, last_error),
-      videos (url, sha256, mime_type),
-      osm_streets;
+      videos (url, sha256, mime_type);
   END IF;
 END$$;
 SQL
