@@ -31,7 +31,7 @@ let
       listing_fact_input_revisions,
       osm_location_references,
       photos (url, sha256, processed_at, last_error),
-      videos (url, sha256, mime_type)'';
+      videos (url, sha256, mime_type, duration)'';
 
   workersStart = pkgs.writeShellScript "apartments-workers-start" ''
     set -euo pipefail
@@ -194,6 +194,10 @@ ${servingPublicationTables};
   ELSE
     ALTER PUBLICATION apartments_serving SET TABLE
 ${servingPublicationTables};
+  END IF;
+
+  IF to_regclass('public.listing_video_frames') IS NOT NULL THEN
+    ALTER PUBLICATION apartments_serving ADD TABLE listing_video_frames;
   END IF;
 
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'apartments_replica') THEN

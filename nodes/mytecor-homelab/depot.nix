@@ -181,6 +181,7 @@ lib.mkIf enabled {
   };
 
   systemd.services.depot-workers = {
+    path = [ pkgs.ffmpeg ];
     description = "Depot background workers (ingest, PII sanitizer, knowledge-sync)";
     wantedBy = [ "multi-user.target" ];
     requires = [ "postgresql.target" "nats.service" "depot-api.service" ];
