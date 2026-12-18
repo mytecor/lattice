@@ -6,13 +6,13 @@
 }:
 (buildGoModule.override { inherit go; }) {
   pname = "telegram-gateway";
-  version = "unstable-2026-11-27";
+  version = "unstable-2026-12-18";
 
   src = fetchFromGitHub {
     owner = "mytecor";
     repo = "telegram-gateway";
-    rev = "e4e382e7ce45bd0246bc91892c4adfa68dfa98aa";
-    hash = "sha256-9Z7J2R380X32jvbFsDQwHjgJVp0g7eFfw51jj0VmM2A=";
+    rev = "54a860b15ef4b9a625482e8e458ce5d00bb7e0ed";
+    hash = "sha256-3DI+1UdhHlG1Ok0duq8cWt+ZGticYoIolRmvuiDoeN4=";
   };
 
   vendorHash = "sha256-MqCYCHimc5T+Ph/P9x4FFPJUOIXiF2pJGFR3iiq8R6k=";
