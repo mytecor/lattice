@@ -80,13 +80,30 @@ pkgs.runCommand "comin-source-sync-test" {
   origin_ahead=$(git -C "$TMPDIR/work" rev-parse HEAD)
   test "$(git -C "$TMPDIR/state/repository" rev-parse refs/lattice/source)" = "$origin_ahead"
 
+  # A failed fetch must not turn a lagging replica into a rollback, even
+  # when the normalized branch already contains a synthetic merge.
+  before_outage=$(git -C "$TMPDIR/state/repository" rev-parse main)
+  LATTICE_GITOPS_ORIGIN_REMOTE="$TMPDIR/offline" lattice-comin-source-sync
+  test "$(git -C "$TMPDIR/state/repository" rev-parse main)" = "$before_outage"
+  test "$(git -C "$TMPDIR/state/repository" rev-parse refs/lattice/source)" = "$origin_ahead"
+
+  # The sole reachable remote may still deliver a newer revision.
+  echo radicle-ahead > "$TMPDIR/work/value"
+  git -C "$TMPDIR/work" commit -am radicle-ahead
+  git -C "$TMPDIR/work" push radicle main
+  radicle_ahead=$(git -C "$TMPDIR/work" rev-parse HEAD)
+  LATTICE_GITOPS_ORIGIN_REMOTE="$TMPDIR/offline" lattice-comin-source-sync
+  test "$(git -C "$TMPDIR/state/repository" rev-parse refs/lattice/source)" = "$radicle_ahead"
+  LATTICE_GITOPS_RADICLE_REMOTE="$TMPDIR/offline" lattice-comin-source-sync
+  test "$(git -C "$TMPDIR/state/repository" rev-parse refs/lattice/source)" = "$radicle_ahead"
+
   git -C "$TMPDIR/work" reset --hard "$base"
   echo origin-diverged > "$TMPDIR/work/value"
   git -C "$TMPDIR/work" add value
   git -C "$TMPDIR/work" commit -m origin-diverged
   git -C "$TMPDIR/work" push --force origin main
   lattice-comin-source-sync
-  test "$(git -C "$TMPDIR/state/repository" rev-parse refs/lattice/source)" = "$rewritten"
+  test "$(git -C "$TMPDIR/state/repository" rev-parse refs/lattice/source)" = "$radicle_ahead"
 
   mkdir "$out"
 ''

@@ -99,6 +99,15 @@ if [ "$selected_head" = "$previous_source" ]; then
   exit 0
 fi
 
+# A lone replica can lag behind the last selected source. Compare against
+# the upstream commit, not the synthetic merge that also contains old trees.
+if [[ -z "$radicle_head" || -z "$origin_head" ]] &&
+  [[ -n "$previous_source" ]] &&
+  git -C "$repository" merge-base --is-ancestor "$selected_head" "$previous_source"; then
+  echo "Ignoring stale $selected_remote/$branch at $selected_head while the other remote is unavailable; keeping $previous_source" >&2
+  exit 0
+fi
+
 if [ -z "$current_head" ] && [ -f "$comin_state_dir/store.json" ]; then
   baseline=$(
     jq -r '

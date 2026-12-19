@@ -128,13 +128,14 @@ bootstrap token, bootstrap password) — только agenix runtime-файла�
 2. **Достижимость**: с Mac
 
    ```sh
-   curl --fail http://auth.mytecor-homelab.local/if/flow/initial/       # страница логина
+   curl --fail --location http://auth.mytecor-homelab.local/            # страница входа
    curl --fail http://acp-ui.mytecor-homelab.local/                     # 302/401 до входа
    ```
 
 3. **Оператор-аккаунт**: bootstrap-учётные данные лежат в agenix-секретах
    (`authentik-bootstrap-*`); токен — постоянный (intent=api, expiring=false) для
-   декларативного provisioning. Войти: `http://auth.mytecor-homelab.local/if/flow/initial/`
+   декларативного provisioning. Для входа откройте `http://auth.mytecor-homelab.local/`
+   в LAN или `https://auth.homelab.myt.su/` через Yggdrasil.
 
 4. **Provisioning провайдеров**: выполнить blueprint/скрипт из `tasks/f14/` (появится при
    создании) или вручную через REST с bootstrap-токеном: OIDC-провайдер (Grafana),
