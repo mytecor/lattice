@@ -195,7 +195,7 @@ flowchart TD
     DepotAPI --> NATS
     DepotWorkers --> PostgreSQL
     DepotWorkers --> NATS
-    DepotWorkers --> Knowledge
+    DepotWorkers -->|Ревизии и уникальные изображения| Knowledge
     DepotWorkers --> DepotAPI
     DepotWorkers --> LLMGateway
     DepotScrapers --> DepotAPI
@@ -206,7 +206,7 @@ flowchart TD
     ApartmentsWorker --> PostgreSQL
     ApartmentsWorker --> NATS
     ApartmentsWorker --> Knowledge
-    ApartmentsWorker --> DepotAPI
+    ApartmentsWorker -->|Чтение готовых векторов фото| DepotAPI
     TelegramGateway <-->|MTProto| Telegram
     BrowserIngress <--> Moli
     BrowserIngress <--> Foxbridge
@@ -446,7 +446,8 @@ flowchart TD
         DirectClient["Внешние клиенты<br/>(С клиентскими ключами)"]
         ApartmentsAPI["apartments-api<br/>(Интерактивный поиск)"]
         ApartmentsWorker["apartments-worker<br/>(Фоновый анализ каталога)"]
-        Knowledge["knowledge<br/>(Извлечение, эмбеддинги и семантический поиск)"]
+        Knowledge["knowledge<br/>(Извлечение, векторы фактов и семантический поиск)"]
+        DepotWorkers["depot-workers<br/>(Отбор фотографий и кадров видео)"]
     end
 
     subgraph Gateway["LLM Gateway"]
@@ -486,11 +487,12 @@ flowchart TD
     Agentrun --> Router
     Jev --> Router
     ApartmentsAPI --> Router
-    ApartmentsWorker --> Router
+    DepotWorkers -->|Эмбеддинги изображений| Router
+    ApartmentsWorker -->|Эмбеддинги текстов| Router
     ApartmentsWorker --> BatchAPI
     Knowledge --> Router
     Knowledge --> BatchAPI
-    ApartmentsWorker -->|Загрузка и подпись фотографий| BatchStorage
+    DepotWorkers --> BatchAPI
     BatchAPI -->|Фоновые строки standard| Router
     BatchAPI -->|Нативные батчи| HTTPDriver
     HTTPDriver --> OpenRouter

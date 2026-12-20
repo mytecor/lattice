@@ -10,12 +10,12 @@ buildGo127Module {
   src = fetchFromGitHub {
     owner = "mytecor";
     repo = "knowledge";
-    rev = "e74a194e4c18143796556fac53b0d18e803457a2";
-    hash = "sha256-suI6vING1TiZBxpa5ESec3i8QV7rnWFHNsHirsugRMQ=";
+    rev = "b0b4f032fbbee86e8cde95595567f29d4a7050d8";
+    hash = "sha256-e3a+jehgEvuH36BCg0GjQO7QEePwMm/t9fJtjolxsCw=";
   };
 
   modRoot = "backend";
-  vendorHash = "sha256-PT+/zYih7v8q/X4dUrUpSGI4WuOLCke3gJVDye8QUuY=";
+  vendorHash = "sha256-bAMegvN1Bsnnee9+D4pjf3i2kkDl/LzZWKYCBq7SZX0=";
   subPackages = [ "cmd/knowledge" ];
   env.GOMEMLIMIT = "2100MiB";
   enableParallelBuilding = false;
