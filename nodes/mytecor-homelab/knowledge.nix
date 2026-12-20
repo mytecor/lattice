@@ -167,7 +167,8 @@ in
       EMBEDDING_MODEL = "embedding";
       EMBEDDING_DIMS = "768";
       EMBEDDING_BATCH_SIZE = "256";
-      EMBEDDING_CONCURRENCY = "2";
+      # Each loop submits one batch at a time. Keep all three providers busy during backfill.
+      EMBEDDING_CONCURRENCY = "3";
       SEARCH_GLINER_MODEL = "gliner";
       MEDIA_BASE_URL = "http://127.0.0.1:${toString mediaPort}";
     };

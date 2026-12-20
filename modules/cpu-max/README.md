@@ -12,6 +12,9 @@
 чтобы сохранять близость к векторам действующего индекса. Инференс всех
 модальностей выполняет CPU-Max.
 
-Gateway балансирует маршрут `embedding` между CPU-Max и
-[llama-server на Mac](./../llama-embeddings/README.md). Оба сервера принимают
-текст, изображения, аудио и видео через один публичный адрес gateway.
+Gateway балансирует маршрут `embedding` между локальным CPU-Max,
+CPU-Max на VPS admyt и [llama-server на Mac](./../llama-embeddings/README.md).
+Все три провайдера принимают текст, изображения, аудио и видео.
+Воркер `admyt-cpu-max` доступен с homelab через Yggdrasil. Для него
+разрешены два одновременных запроса. Проверить распределение фоновой
+нагрузки можно по `llm_requests_total{route="embedding",api_key=~".*-worker"}`.
