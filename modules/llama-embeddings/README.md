@@ -1,6 +1,6 @@
 # EmbeddingGemma 2 в llama-server
 
-Lattice закрепляет llama.cpp в [flake.lock](./../../flake.lock) и пару
+Для Mac Lattice закрепляет llama.cpp в [flake.lock](./../../flake.lock) и пару
 BF16 GGUF из [ggml-org/embeddinggemma-2-GGUF](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF).
 llama-server загружает модель по запросу и освобождает веса после 20 минут
 простоя. Для инференса используются локальные файлы Nix store.
@@ -19,10 +19,21 @@ curl --fail http://127.0.0.1:9226/v1/models
 доверенный SSH-адрес хомлаба с доступом по ключу. Gateway на хомлабе обращается
 к `127.0.0.1:9227` через этот туннель. Для локального запуска опустите аргумент.
 
+## VPS admyt
+
+На AMD EPYC работает отдельный llama-server с моделью и мультимодальным
+проектором Q8_0 той же ревизии, что у [CPU-Max](./../cpu-max/README.md).
+На VPS выделены четыре потока и один слот инференса. Веса постоянно
+загружены. Доступ через Yggdrasil ограничен адресом homelab.
+
+У провайдера `admyt-llama-embedding` два параллельных HTTP-запроса позволяют
+передавать данные во время вычислений. Для обоих серверов llama.cpp
+включена обработка изображений `image_align = "embeddinggemma2"`.
+
 ## Gateway
 
 [Конфигурация хомлаба](./../../nodes/mytecor-homelab/config.nix)
-балансирует модель `embedding` между Mac и [CPU-Max](./../cpu-max/README.md).
+балансирует модель `embedding` между VPS admyt, Mac и [CPU-Max](./../cpu-max/README.md).
 Gateway преобразует OpenAI и Google endpoints в нативный `POST /v1/embeddings`,
 передаёт inline-медиа в порядке получения и поддерживает 128, 256, 512 и 768
 измерений.

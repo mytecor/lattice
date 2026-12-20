@@ -624,12 +624,16 @@ in
           config.inference_url = "http://127.0.0.1:${toString config.lattice.cpu-max.port}";
         }
         {
-          id = "admyt-cpu-max";
+          id = "admyt-llama-embedding";
           driver = "embeddings";
           request_timeout = "5m";
           cooldown = "30s";
+          # Overlap Yggdrasil transfers with inference on the single CPU slot.
           max_concurrent = 2;
-          config.inference_url = "http://[201:1d43:c646:ba07:41cd:cda6:75f5:b6bd]:9228";
+          config = {
+            inference_url = "http://[201:1d43:c646:ba07:41cd:cda6:75f5:b6bd]:9226";
+            image_align = "embeddinggemma2";
+          };
         }
         {
           id = "mac-llama-embedding";
@@ -728,7 +732,7 @@ in
 
       rules = [
         { route = "embedding"; action = "filter"; where.model.eq = "embedding"; }
-        { route = "embedding"; action = "map"; providers = [ "local-cpu-max" "admyt-cpu-max" ]; native = "embeddinggemma-2"; }
+        { route = "embedding"; action = "map"; providers = [ "local-cpu-max" "admyt-llama-embedding" ]; native = "embeddinggemma-2"; }
         { route = "embedding"; action = "map"; providers = [ "mac-llama-embedding" ]; native = "google/embeddinggemma-2"; }
         { route = "embedding"; action = "admission"; max_in_flight = 8; reserve_interactive = 1; max_pending = 12; wait_timeout = "30s"; }
         { route = "embedding"; action = "rank"; strategy = "priority"; }

@@ -139,7 +139,7 @@ flowchart TD
         LLMGateway["llm-gateway<br/>(Маршрутизация и Strict JSON Schema)"]
         EmbeddingsDriver["embeddings-driver<br/>(Типизированный embeddings-адаптер)"]
         CpuMax["CPU-Max<br/>(EmbeddingGemma 2 на Intel N100)"]
-        AdmytCpuMax["CPU-Max на admyt<br/>(EmbeddingGemma 2 на AMD EPYC)"]
+        AdmytLlama["llama-server на admyt<br/>(EmbeddingGemma 2 на AMD EPYC)"]
         LlamaEmbeddings["llama-server<br/>(EmbeddingGemma 2 на Mac)"]
         Gliner["gliner-server<br/>(Извлечение информации)"]
         HTTPDriver["http-driver<br/>(Bifrost HTTP-адаптер)"]
@@ -243,7 +243,7 @@ flowchart TD
     JEVDriver --> TypeSafe
     LLMGateway -->|NDJSON embeddings| EmbeddingsDriver
     EmbeddingsDriver -->|OpenAI-совместимый HTTP| CpuMax
-    EmbeddingsDriver -->|HTTP через Yggdrasil| AdmytCpuMax
+    EmbeddingsDriver -->|HTTP через Yggdrasil| AdmytLlama
     EmbeddingsDriver -->|OpenAI-совместимый HTTP через SSH-туннель| LlamaEmbeddings
     LLMGateway -->|NDJSON| HTTPDriver
     HTTPDriver --> Gliner
@@ -462,7 +462,7 @@ flowchart TD
 
     subgraph Local["Локальный инференс"]
         CpuMax["CPU-Max на хомлабе<br/>(Инференс на Intel N100)"]
-        AdmytCpuMax["CPU-Max на admyt<br/>(Инференс на AMD EPYC)"]
+        AdmytLlama["llama-server на admyt<br/>(Инференс на AMD EPYC)"]
         MacLlama["llama-server на Mac<br/>(Metal-инференс GGUF)"]
         Gliner["gliner-server<br/>(Извлечение информации)"]
     end
@@ -509,7 +509,7 @@ flowchart TD
     JEVDriver --> TypeSafe
     Engine -->|NDJSON embeddings| EmbeddingsDriver
     EmbeddingsDriver -->|OpenAI-совместимый HTTP| CpuMax
-    EmbeddingsDriver -->|HTTP через Yggdrasil| AdmytCpuMax
+    EmbeddingsDriver -->|HTTP через Yggdrasil| AdmytLlama
     EmbeddingsDriver -->|OpenAI-совместимый HTTP через SSH-туннель| MacLlama
     Engine -->|NDJSON| HTTPDriver
     HTTPDriver --> Gliner
@@ -1015,7 +1015,7 @@ OpenAI embeddings и Google `embedContent`/`batchEmbedContents` преобраз
 `POST /v1/embeddings`.
 
 Модель `embedding` балансирует все модальности между
-[CPU-Max](./modules/cpu-max/README.md) на Intel N100, CPU-Max на VPS admyt через Yggdrasil и
+[CPU-Max](./modules/cpu-max/README.md) на Intel N100, llama-server на VPS admyt через Yggdrasil и
 [llama-server](./modules/llama-embeddings/README.md) на Mac через обратный
 SSH-туннель. Gateway учитывает ожидаемое время ответа и доступность провайдеров.
 Для OpenAI `/v1/embeddings` модель `embedding` подставляется по умолчанию.
