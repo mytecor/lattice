@@ -834,7 +834,7 @@ in
             native = "deepseek/deepseek-v4.1-flash-1017";
             backend = "openrouter";
             image_providers = [ "sail-research" ];
-            reasoning_effort = "low";
+            reasoning_effort = "none";
           } else { backend = "gateway"; };
         } // lib.optionalAttrs hasOpenRouterKey {
           deepseek-openrouter = {
@@ -842,7 +842,7 @@ in
             native = "deepseek/deepseek-v4.1-flash-1017";
             backend = "openrouter";
             image_providers = [ "sail-research" ];
-            reasoning_effort = "low";
+            reasoning_effort = "none";
           };
           gemini-openrouter = {
             provider = "openrouter";
