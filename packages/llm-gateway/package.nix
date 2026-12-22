@@ -1,13 +1,13 @@
 { lib, buildGo127Module, fetchFromGitHub, makeWrapper, srcOverride ? null, supportsBatch ? true }:
 
 let
-  version = "0.1.0-unstable-2026-12-16-2";
-  revision = "282492bb4011c24f7488e945147a66e36f5d4def";
+  version = "0.1.0-unstable-2026-12-22";
+  revision = "8084a38a97f1581a5ff92e0329486e67a96c6de5";
   pinnedSrc = fetchFromGitHub {
     owner = "mytecor";
     repo = "llm-gateway";
     rev = revision;
-    hash = "sha256-LRPDtGs9CU/y+tTOOnnq9l5aSvKKZoU8lXS8OVa45ZU=";
+    hash = "sha256-4Hjp/GEADdSJlnWQb3Ry5q8MnPrpqITrs8YA18o3aSE=";
   };
   src = if srcOverride == null then pinnedSrc else lib.cleanSource srcOverride;
 
