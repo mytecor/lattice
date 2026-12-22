@@ -15,7 +15,7 @@ buildGo127Module {
   };
 
   modRoot = "backend";
-  vendorHash = "sha256-bAMegvN1Bsnnee9+D4pjf3i2kkDl/LzZWKYCBq7SZX0=";
+  vendorHash = "sha256-PT+/zYih7v8q/X4dUrUpSGI4WuOLCke3gJVDye8QUuY=";
   subPackages = [ "cmd/knowledge" ];
   env.GOMEMLIMIT = "2100MiB";
   enableParallelBuilding = false;
