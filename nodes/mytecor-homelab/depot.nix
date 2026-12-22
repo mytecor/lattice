@@ -196,6 +196,7 @@ lib.mkIf enabled {
       LLM_GATEWAY_URL = "http://127.0.0.1:${toString ports.llm-gateway}/v1";
       MEDIA_BASE_URL = "http://127.0.0.1:${toString ports.depot-api}";
       PHOTO_CACHE_DIR = "/var/lib/depot/photos";
+      FACTS_TEXT_MODEL = "standard";
       SOURCE_EXTRACT_BATCH = "true";
       SYNC_CITY = "Дананг";
       LOG_FORMAT = "json";
