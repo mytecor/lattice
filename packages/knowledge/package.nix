@@ -5,13 +5,13 @@
 }:
 buildGo127Module {
   pname = "knowledge";
-  version = "unstable-2026-12-20";
+  version = "unstable-2026-12-22";
 
   src = fetchFromGitHub {
     owner = "mytecor";
     repo = "knowledge";
-    rev = "b0b4f032fbbee86e8cde95595567f29d4a7050d8";
-    hash = "sha256-e3a+jehgEvuH36BCg0GjQO7QEePwMm/t9fJtjolxsCw=";
+    rev = "b1aee18fdeef990b396612dbbf99b0944fb604f7";
+    hash = "sha256-BhB+Z9nfUw9ALCCCCo95mBslY7HvqbbLrBzSd0GbQ7M=";
   };
 
   modRoot = "backend";

@@ -62,6 +62,13 @@ in
 {
   networking.hostName = "mytecor-homelab";
 
+  # Compressed in-RAM swap prevents OOM kills under peak memory load on 16 GiB N100
+  # without SSD wear (e.g. cpu-max + gliner-server + future local VLM workloads).
+  zramSwap = {
+    enable = true;
+    memoryPercent = 40;
+  };
+
   # f4-05: Yggdrasil — IPv6 mesh-оверлей для внешнего доступа к сервисам без белого IP.
   # Нода получает стабильный адрес в 200::/7 из agenix-ключа (приватный ключ из
   # yggdrasil-keys.age; PrivateKeyPath загружается через systemd credentials, в store
