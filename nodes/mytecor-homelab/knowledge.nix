@@ -158,10 +158,10 @@ in
       LLM_MODE = "hybrid";
       LLM_SYNC_CONCURRENCY = "2";
       LLM_BATCH_MIN_SIZE = "10";
-      LLM_BATCH_SIZE = "100";
+      LLM_BATCH_SIZE = "500";
       LLM_BATCH_MAX_WAIT = "5m";
-      LLM_BATCH_MAX_OPEN = "4";
-      LLM_BATCH_COLLECT_INTERVAL = "30s";
+      LLM_BATCH_MAX_OPEN = "8";
+      LLM_BATCH_COLLECT_INTERVAL = "15s";
       LLM_BATCH_POLL_INTERVAL = "15s";
       EMBEDDING_BASE_URL = llmGatewayUrl;
       EMBEDDING_MODEL = "embedding";
