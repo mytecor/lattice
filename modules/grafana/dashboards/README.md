@@ -52,6 +52,14 @@ Fleet (rev. 2026-09-16, полная переработка):
   uptime, disk/network throughput, температуры, ошибки сборщика и сети, состояния выбранных
   systemd-сервисов и прирост их рестартов. Переменные `environment`, `unit`, `device`, `disk`.
 
+- [`admyt/admyt-overview.json`](./admyt/admyt-overview.json) — «Admyt — Обзор»: публичные и внутренние
+  blackbox-пробы, RPS/5xx/p50-p95-p99 API `apartments`, редиректы R2, semantic rejections, метрики
+  `datasource` (search, sync, percolator, webhooks, subscription compilations) и поток логов Loki
+  (`environment="admyt"`).
+- [`admyt/admyt-infra.json`](./admyt/admyt-infra.json) — «Admyt — Инфраструктура»: CPU/load, RAM/swap,
+  диск `/` и inodes, сеть/диск I/O, PostgreSQL (`pg_up`, соединения, транзакции, размеры БД),
+  активные systemd-юниты, доступность `comin`/`llama-embeddings` и инфраструктурные логи Loki.
+
 ### Ревизия 2026-09-16 (переработка UX)
 
 Принцип: верх дашборда отвечает «всё ли в порядке» за ~3 секунды, логи — внизу

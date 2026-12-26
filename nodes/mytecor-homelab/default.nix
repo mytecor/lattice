@@ -11,5 +11,6 @@
     ./parser.nix
     ./depot.nix
     ./apartments-workers.nix
+    ./admyt-monitoring.nix
   ];
 }

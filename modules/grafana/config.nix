@@ -51,6 +51,10 @@ let
       name = "node";
       folder = "Node";
     }
+    {
+      name = "admyt";
+      folder = "Admyt";
+    }
   ];
 
   dashboardProviders = map (svc: {

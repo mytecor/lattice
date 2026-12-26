@@ -24,6 +24,8 @@
   alloy = 9216;
   # Go node-status API and Prometheus exporter (loopback-only behind Caddy).
   node-status = 9217;
+  # Prometheus blackbox exporter for external/Yggdrasil readiness probes (loopback-only).
+  blackbox-exporter = 9218;
   # F14: central SSO (Authentik). Loopback-only; the `auth` Caddy site is the ingress.
   authentik = 9220;
   # F18: browser agent stack (loopback-only).

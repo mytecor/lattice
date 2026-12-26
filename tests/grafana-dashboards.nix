@@ -78,6 +78,7 @@ assert lib.length dashboardFiles >= 4;
 # Grafana here is only for Lattice, so folders are per service).
 assert builtins.any (p: (p.name or "") == "llm-gateway") providers;
 assert builtins.any (p: (p.name or "") == "node") providers;
+assert builtins.any (p: (p.name or "") == "admyt") providers;
 # The provider must be pointed at the dashboards directory. We do not compare
 # store paths for equality nor readDir the provider path: the module's
 # `path = "${./dashboards}/<service>"` coercion materializes a floating store
@@ -92,6 +93,7 @@ assert lib.all (p:
 # (folders are derived from the provider config, not from directory names).
 assert lib.any (p: (p.folder or "") == "LLM Gateway") providers;
 assert lib.any (p: (p.folder or "") == "Node") providers;
+assert lib.any (p: (p.folder or "") == "Admyt") providers;
 
 # --- Stable uids, titles, datasource wiring ---
 assert lib.all (d: (d.uid or "") != "" && (d.title or "") != "") dashboards;
@@ -253,6 +255,23 @@ assert lib.hasInfix "node_status_thermal_zone_celsius" (joinExprs node);
 assert lib.hasInfix "node_status_systemd_unit_state" (joinExprs node);
 assert lib.hasInfix "node_status_systemd_unit_restarts_total" (joinExprs node);
 assert lib.hasInfix "environment=\"$environment\"" (joinExprs node);
+
+# --- Admyt VPS dashboards ---
+let admytOverview = byUid "admyt-overview"; in
+assert lib.hasInfix "apartments_api_requests_total" (joinExprs admytOverview);
+assert lib.hasInfix "apartments_api_request_duration_seconds_bucket" (joinExprs admytOverview);
+assert lib.hasInfix "apartments_client_errors_total" (joinExprs admytOverview);
+assert lib.hasInfix "admyt_frontend_ssr_requests_total" (joinExprs admytOverview);
+assert lib.hasInfix "datasource_search_requests_total" (joinExprs admytOverview);
+assert lib.hasInfix "probe_success" (joinExprs admytOverview);
+assert lib.hasInfix "environment=\"admyt\"" (joinExprs admytOverview);
+
+let admytInfra = byUid "admyt-infra"; in
+assert lib.hasInfix "node_cpu_seconds_total" (joinExprs admytInfra);
+assert lib.hasInfix "node_memory_MemAvailable_bytes" (joinExprs admytInfra);
+assert lib.hasInfix "node_filesystem_avail_bytes" (joinExprs admytInfra);
+assert lib.hasInfix "pg_up" (joinExprs admytInfra);
+assert lib.hasInfix "environment=\"admyt\"" (joinExprs admytInfra);
 
 pkgs.runCommand "grafana-dashboards-contract" { } ''
   echo "f12-04 grafana dashboards contract holds:
