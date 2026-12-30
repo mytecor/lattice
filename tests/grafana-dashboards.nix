@@ -273,6 +273,16 @@ assert lib.hasInfix "node_filesystem_avail_bytes" (joinExprs admytInfra);
 assert lib.hasInfix "pg_up" (joinExprs admytInfra);
 assert lib.hasInfix "environment=\"admyt\"" (joinExprs admytInfra);
 
+let admytRum = byUid "admyt-rum"; in
+assert lib.hasInfix "apartments_rum_lcp_seconds_bucket" (joinExprs admytRum);
+assert lib.hasInfix "apartments_rum_inp_seconds_bucket" (joinExprs admytRum);
+assert lib.hasInfix "apartments_rum_cls_bucket" (joinExprs admytRum);
+assert lib.hasInfix "apartments_rum_ttfb_seconds_bucket" (joinExprs admytRum);
+assert lib.hasInfix "apartments_rum_fcp_seconds_bucket" (joinExprs admytRum);
+assert lib.hasInfix "apartments_rum_ratings_total" (joinExprs admytRum);
+assert lib.hasInfix "rum_vital" (joinExprs admytRum);
+assert lib.hasInfix "environment=\"admyt\"" (joinExprs admytRum);
+
 pkgs.runCommand "grafana-dashboards-contract" { } ''
   echo "f12-04 grafana dashboards contract holds:
   dashboards: ${builtins.concatStringsSep ", " (map (d: d.uid) dashboards)}
